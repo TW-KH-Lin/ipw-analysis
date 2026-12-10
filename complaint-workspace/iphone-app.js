@@ -112,6 +112,7 @@ const state = {
   assessmentSecondaryBatchQuery: "",
   summaryMeanCutoffs: [],
   summaryMeanSelectedGroups: new Set(),
+  summaryMeanGroups: [],
   equalReferenceLots: new Set(),
   lastRelease: null,
   lastZoneProfile: null,
@@ -728,11 +729,11 @@ function syncCorrelationComparisonControls() {
   const structured=byId('correlation-analysis').value==='structured',valueBand=byId('correlation-analysis').value==='value-band';
   const single=byId('correlation-data-scope').value==='single'&&!structured;
   const primarySource=byId('correlation-source').value||'all',comparisonSource=byId('correlation-compare-source').value||'';
-  const primaryLots=gaussianLotsForSource(primarySource),primaryValue=byId('correlation-lot').value;
+  const primaryLots=gaussianLotsForSource(primarySource,state.source),primaryValue=byId('correlation-lot').value;
   fillSelect(byId('correlation-lot'),primaryLots,primaryLots.includes(primaryValue)?primaryValue:primaryLots[0]);
   byId('correlation-lot-field').hidden=!single;byId('correlation-lot').disabled=!single||!primaryLots.length;
   const effectiveSource=comparisonSource||primarySource,sameSource=!comparisonSource||comparisonSource===primarySource;
-  const comparisonLots=gaussianLotsForSource(effectiveSource).filter(lot=>!sameSource||!sameDataValue(lot,byId('correlation-lot').value));
+  const comparisonLots=gaussianLotsForSource(effectiveSource,state.source).filter(lot=>!sameSource||!sameDataValue(lot,byId('correlation-lot').value));
   const previous=byId('correlation-compare-lot').value;
   const selected=comparisonLots.some(lot=>sameDataValue(lot,previous))?previous:comparisonSource?comparisonLots[0]:'';
   fillSelect(byId('correlation-compare-lot'),['',...comparisonLots],selected,value=>value||'One lot');
@@ -2301,6 +2302,7 @@ function renderCurrentData() {
   syncAssessmentLots();
   renderDataMetrics();
   renderSummaryTable();
+  refreshPeriodLotChoices();
   renderPreviewTable();
   renderClassificationTable();
   renderMergePreview();
@@ -2421,7 +2423,7 @@ function handleFilterOptionChange(event) {
 function setAllFilterOptions(checked) {
   const mode = byId("filter-mode").value;
   if (mode !== "lots" && mode !== "classification") return;
-  state.filterSelections[mode] = checked ? new Set(filterValues(mode)) : new Set();
+  state.filterSelections[mode] = checked ? new Set(mode === "lots" ? eligibleLots() : filterValues(mode)) : new Set();
   state.filterInitialized[mode] = true;
   renderFilterOptions();
   invalidateAnalyses();
@@ -2474,7 +2476,7 @@ function renderFilterOptions() {
   panel.hidden = false;
   byId("filter-options-title").textContent = mode === "lots" ? "Lots" : "Classifications";
   container.replaceChildren();
-  for (const value of filterValues(mode)) {
+  for (const value of mode === "lots" ? eligibleLots() : filterValues(mode)) {
     const label = document.createElement("label");
     const input = document.createElement("input");
     const caption = document.createElement("span");
@@ -2580,13 +2582,14 @@ function renderDataMetrics() {
 function renderSummaryTable() {
   const parameter = byId("summary-parameter").value || state.parameters[0];
   const cutoffs=state.summaryMeanCutoffs;
+  state.summaryMeanGroups = [];
   if(!cutoffs.length){
     byId("summary-mean-group-overview").innerHTML="";
     byId("summary-mean-group-status").textContent="No mean groups applied.";
     byId("summary-table").innerHTML = renderTable(buildSummaryRows(parameter), { empty: "No summary rows." });
     return;
   }
-  const rows=buildParameterSummaryRows(state.headers,dataRows(),parameter);
+  const rows=buildParameterSummaryRows(state.headers,analysisRows(),parameter);
   const labels=meanGroupLabels(cutoffs),groups=new Map(labels.map(label=>[label,[]]));
   const categorized=[...rows.slice(0,1).map(header=>[...header.slice(0,6),'Mean group',...header.slice(6)])];
   rows.slice(1).forEach(row=>{
@@ -2598,6 +2601,7 @@ function renderSummaryTable() {
     const numeric=items.map(item=>item.mean).filter(Number.isFinite),stats=numeric.length?meanAndSigma(numeric):null;
     return {label,index,lots:items.map(item=>text(item.lot)).filter(Boolean),stats};
   });
+  state.summaryMeanGroups = overviewRows.map(group => ({...group, label: `${parameter} · ${group.label}`, members: new Set(group.lots)}));
   for(const index of [...state.summaryMeanSelectedGroups])if(!overviewRows[index]?.lots.length)state.summaryMeanSelectedGroups.delete(index);
   const selectedItems=overviewRows.filter(item=>state.summaryMeanSelectedGroups.has(item.index));
   const combinedLots=[...new Set(selectedItems.flatMap(item=>item.lots))];
@@ -2615,7 +2619,7 @@ function renderSummaryTable() {
     renderFilterOptions();invalidateAnalyses();renderCurrentData();
     setStatus(lots.length?`Combined ${activeGroups.length} mean group(s): ${lots.length} Lots selected. Use Filtered lots in analysis Data scope.`:'Mean-group Lot selection cleared.',false,true);
   }));
-  byId("summary-mean-group-status").textContent=`${formatInteger(categorized.length-1)} Lots categorized from the entire loaded dataset.${selectedItems.length?` ${selectedItems.length} groups selected · ${formatInteger(combinedLots.length)} combined Lots.`:''}`;
+  byId("summary-mean-group-status").textContent=`${formatInteger(categorized.length-1)} Lots categorized from the eligible dataset.${selectedItems.length?` ${selectedItems.length} groups selected · ${formatInteger(combinedLots.length)} combined Lots.`:''}`;
   byId("summary-table").innerHTML=renderTable(categorized,{empty:"No summary rows."});
 }
 
@@ -2638,11 +2642,15 @@ function applySummaryMeanGroups() {
   state.summaryMeanSelectedGroups.clear();
   byId('summary-mean-cutoffs').value=state.summaryMeanCutoffs.map(value=>inputNumber(value)).join(', ');
   renderSummaryTable();
-  setStatus(`Applied ${state.summaryMeanCutoffs.length+1} mean groups to the entire dataset.`,false,true);
+  syncGaussianLotChoices();
+  invalidateGaussian();
+  setStatus(`Applied ${state.summaryMeanCutoffs.length+1} mean groups to the eligible dataset.`,false,true);
 }
 
 function clearSummaryMeanGroups() {
   state.summaryMeanCutoffs=[];state.summaryMeanSelectedGroups.clear();byId('summary-mean-cutoffs').value='';renderSummaryTable();
+  syncGaussianLotChoices();
+  invalidateGaussian();
   setStatus('Cleared Summary mean groups.',false,true);
 }
 
@@ -2797,7 +2805,7 @@ function gaussianFilteredDatasetRows(dataset) {
 function gaussianLotsForSource(sourceId,worksheet=byId('gaussian-worksheet')?.value || state.source) {
   const dataset=gaussianDatasetForWorksheet(worksheet),lotColumn=headerIndex(dataset.headers,'Lot');if(lotColumn<0)return [];
   const lots=new Set();
-  for(const {row} of dataset.rows.map((row,index)=>({row,index})).filter(({row})=>isDataRow(dataset.headers,row))){
+  for(const {row} of gaussianRows(dataset)){
     const origin=combinedContext.active?combinedContext.origins.get(row):null;
     if(sourceId!=='all' && origin?.source.id!==sourceId)continue;
     const lot=text(row[lotColumn]);if(lot)lots.add(lot);
@@ -2806,12 +2814,26 @@ function gaussianLotsForSource(sourceId,worksheet=byId('gaussian-worksheet')?.va
 }
 
 function syncGaussianLotChoices() {
+  const primaryWorksheet = byId('gaussian-worksheet').value || state.source;
+  const comparisonWorksheet = byId('gaussian-compare-worksheet').value || primaryWorksheet;
+  [['gaussian-data-scope', primaryWorksheet], ['gaussian-compare-data-scope', comparisonWorksheet],
+    ['gaussian-compare2-data-scope', primaryWorksheet]].forEach(([id, worksheet]) => {
+    const select = byId(id), previous = select.value;
+    select.querySelectorAll('[data-mean-group]').forEach(option => option.remove());
+    if (!combinedContext.active && worksheet === state.source) {
+      state.summaryMeanGroups.filter(group => group.members.size).forEach(group => {
+        const option = new Option(`Mean group · ${group.label}`, `mean-group:${group.index}`);
+        option.dataset.meanGroup = 'true';
+        select.add(option);
+      });
+    }
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  });
   const primarySingle=byId('gaussian-data-scope').value==='single';
   const comparisonScope=byId('gaussian-compare-data-scope').value;
   const comparisonSingle=comparisonScope==='single';
   byId('gaussian-lot-field').hidden=!primarySingle;
   const primarySource=byId('gaussian-source')?.value || 'all',comparisonSource=byId('gaussian-compare-source')?.value || '';
-  const primaryWorksheet=byId('gaussian-worksheet')?.value || state.source,comparisonWorksheet=byId('gaussian-compare-worksheet')?.value || primaryWorksheet;
   const primaryLots=gaussianLotsForSource(primarySource,primaryWorksheet),primaryValue=byId('gaussian-lot').value;
   fillSelect(byId('gaussian-lot'),primaryLots,primaryLots.includes(primaryValue)?primaryValue:primaryLots[0]);
   byId('gaussian-lot').disabled=!primarySingle || !primaryLots.length;
@@ -2827,6 +2849,7 @@ function syncGaussianLotChoices() {
   fillSelect(byId('gaussian-compare-lot'),comparisonLots,selectedComparison);
   byId('gaussian-compare-lot-field').hidden=!comparisonSingle;
   byId('gaussian-compare-lot').disabled=!comparisonSingle || !comparisonLots.length;
+  byId('gaussian-compare2-row').hidden = !combinedContext.active && !state.summaryMeanGroups.some(group => group.members.size);
   const comparison2Scope=byId('gaussian-compare2-data-scope').value,comparison2Single=comparison2Scope==='single';
   const comparison2Source=byId('gaussian-compare2-source')?.value||'';
   const comparison2Lots=gaussianLotsForSource(comparison2Source||primarySource,primaryWorksheet);
@@ -2847,7 +2870,14 @@ function activateGaussianComparison2Scope() {
 }
 
 function gaussianRows(dataset,scope='all',lot='') {
-  const rows=scope==='filtered'?gaussianFilteredDatasetRows(dataset):dataset.rows.map((row,index)=>({row,index})).filter(({row})=>isDataRow(dataset.headers,row));
+  const eligible = new Set(periodEligibleRows(dataset.headers, dataset.rows.filter(row => isDataRow(dataset.headers, row))));
+  const rows = (scope === 'filtered' ? gaussianFilteredDatasetRows(dataset) : dataset.rows.map((row, index) => ({row, index})))
+    .filter(({row}) => eligible.has(row));
+  const group = state.summaryMeanGroups.find(item => scope === `mean-group:${item.index}`);
+  if (scope.startsWith('mean-group:')) {
+    const column = headerIndex(dataset.headers, 'Lot');
+    return rows.filter(({row}) => group?.members.has(text(row[column])));
+  }
   if(scope!=='single')return rows;
   const lotColumn=headerIndex(dataset.headers,'Lot');
   return lotColumn<0?[]:rows.filter(({row})=>sameDataValue(row[lotColumn],lot));
@@ -2897,7 +2927,7 @@ async function createGaussian() {
   const requestedComparisonScope=byId('gaussian-compare-data-scope').value;
   const sourceId=byId('gaussian-source')?.value || 'all';
   const comparisonId=byId('gaussian-compare-source')?.value || '';
-  const comparison2Id=byId('gaussian-compare2-source')?.value || '';
+  const comparison2Id=byId('gaussian-compare2-source')?.value || (!combinedContext.active && byId('gaussian-compare2-data-scope').value.startsWith('mean-group:') ? sourceId : '');
   const selectedLot=scope==='single'?byId('gaussian-lot').value:'';
   const comparisonRequested=requestedComparisonScope!=='none' || Boolean(byId('gaussian-compare-worksheet')?.value || byId('gaussian-compare-parameter').value);
   const effectiveComparisonScope=requestedComparisonScope==='none'?scope:requestedComparisonScope;
@@ -2905,6 +2935,7 @@ async function createGaussian() {
   const effectiveComparisonLot=effectiveComparisonScope==='single'?(comparisonLot||(requestedComparisonScope==='none'?selectedLot:'')):'';
   const effectiveComparisonId=comparisonRequested?(comparisonId||sourceId):'';
   const comparison2Scope=byId('gaussian-compare2-data-scope').value;
+  if (comparison2Id && comparison2Scope !== 'none' && !effectiveComparisonId) throw new Error('Choose a Comparison 1 data scope before adding Comparison 2.');
   const comparison2Lot=comparison2Scope==='single'?byId('gaussian-compare2-lot').value:'';
   if(!(state.trendDateLookup instanceof Map)){
     try{await loadTrendDateLookup();}
@@ -2931,7 +2962,7 @@ async function createGaussian() {
   const comparison2ZoneViewRange=gaussianZoneFullRange(comparison2ZoneDistributions);
   const sourceLabel=combinedContext.active?(byId('gaussian-source')?.selectedOptions[0]?.textContent || state.source):`${state.workbookName} · ${primaryWorksheet}`;
   const comparisonLabel=combinedContext.active?(comparisonId?(byId('gaussian-compare-source')?.selectedOptions[0]?.textContent || sourceLabel):sourceLabel):`${state.workbookName} · ${comparisonWorksheet}`;
-  const comparison2Label=comparison2Id?(byId('gaussian-compare2-source')?.selectedOptions[0]?.textContent||sourceLabel):'';
+  const comparison2Label=!combinedContext.active ? sourceLabel : comparison2Id?(byId('gaussian-compare2-source')?.selectedOptions[0]?.textContent||sourceLabel):'';
   const dateFilter=gaussianDateFilter([...records,...comparisonRecords,...comparison2Records]);
   state.lastGaussian = { parameter,worksheet:primaryWorksheet, zones: includedZones, scope, selectedLot,sourceId,sourceLabel,sameParameter,method,allRecords:records,activeRecords:records,comparisonAllRecords:comparisonRecords,comparison2AllRecords:comparison2Records,dateFilter,overlayVisible:Boolean(comparison),comparisonSharedX:Boolean(comparison&&sameParameter),comparisonSharedY:false,zoneDistributionTab:'primary',zoneDistributions,zoneViewRange,zoneSharedY:false,zoneNormalized:false,visibleExcelRowsOnly: byId("gaussian-visible-rows").checked, source: sourceLabel, savedAt: new Date().toISOString(), ...primary,
     comparison:comparison?{parameter:comparisonParameter,worksheet:comparisonWorksheet,zones:includedZones,scope:effectiveComparisonScope,selectedLot:effectiveComparisonLot,sourceId:effectiveComparisonId,sourceLabel:comparisonLabel,source:comparisonLabel,activeRecords:comparisonRecords,zoneDistributions:comparisonZoneDistributions,zoneViewRange:comparisonZoneViewRange,zoneSharedY:false,zoneNormalized:false,savedAt:new Date().toISOString(),visibleExcelRowsOnly:false,...comparison}:null,
@@ -2944,7 +2975,7 @@ async function createGaussian() {
   if(comparison2)state.lastGaussian.comparison2.viewRange={start:comparison2.fit.start,end:comparison2.fit.end};
   renderGaussianResult();renderGaussianExtremes();
   byId("save-gaussian-snapshot").disabled = false;byId("export-gaussian-extremes").disabled = false;
-  const scopeLabel=(value,lot)=>value==='single'?`Lot ${lot}`:value==='filtered'?'Filtered lots':'All lots';
+  const scopeLabel=(value,lot)=>state.summaryMeanGroups.find(group => value === `mean-group:${group.index}`)?.label || (value==='single'?`Lot ${lot}`:value==='filtered'?'Filtered lots':'All lots');
   setStatus(`${comparison?`Gaussian comparison: ${parameter} (${sourceLabel} · ${scopeLabel(scope,selectedLot)}) and ${comparisonParameter} (${comparisonLabel} · ${scopeLabel(effectiveComparisonScope,effectiveComparisonLot)})`:`Gaussian fit: ${sourceLabel} · ${scopeLabel(scope,selectedLot)}`}. ${formatInteger(primary.fit.n)} primary points used.`,false,true);
 }
 
@@ -3176,7 +3207,8 @@ function gaussianActiveZoneSelection(result=state.lastGaussian) {
 }
 
 function gaussianSelectionLabel(selection) {
-  const scope=selection.scope==='single'?`Lot ${selection.selectedLot}`:selection.scope==='filtered'?'Filtered lots':'All lots';
+  const group = state.summaryMeanGroups.find(item => selection.scope === `mean-group:${item.index}`);
+  const scope=group ? group.label : selection.scope==='single'?`Lot ${selection.selectedLot}`:selection.scope==='filtered'?'Filtered lots':'All lots';
   return `${selection.parameter} · ${selection.sourceLabel || selection.source} · ${scope}`;
 }
 
@@ -3792,7 +3824,7 @@ function syncPeriodMode() {
   byId("period-b-period").hidden = lotDatasetB;
   byId("period-b-lot").hidden = !lotDatasetB;
   byId("period-c-period").hidden = mode !== "three-periods";
-  byId("period-lot").disabled = !lotDatasetA || !state.lots.length;
+  byId("period-lot").disabled = !lotDatasetA || !byId("period-lot").options.length;
   byId("period-lot-b").disabled = !lotDatasetB || byId("period-lot-b").options.length === 0;
   ["period-a-start", "period-a-end"].forEach((id) => { byId(id).disabled = lotDatasetA; });
   ["period-b-start", "period-b-end"].forEach((id) => { byId(id).disabled = lotDatasetB; });
@@ -3801,9 +3833,10 @@ function syncPeriodMode() {
 
 function syncPeriodLots() {
   const previousA = byId("period-lot").value;
-  const lotA = state.lots.includes(previousA) ? previousA : state.lots[0];
-  fillSelect(byId("period-lot"), state.lots, lotA);
-  const lotBOptions = state.lots.filter((lot) => text(lot).toUpperCase() !== text(lotA).toUpperCase());
+  const lots = eligibleLots();
+  const lotA = lots.includes(previousA) ? previousA : lots[0];
+  fillSelect(byId("period-lot"), lots, lotA);
+  const lotBOptions = lots.filter((lot) => text(lot).toUpperCase() !== text(lotA).toUpperCase());
   const previousB = byId("period-lot-b").value;
   fillSelect(byId("period-lot-b"), lotBOptions, lotBOptions.includes(previousB) ? previousB : lotBOptions[0]);
   syncPeriodMode();
@@ -4043,7 +4076,7 @@ function createReleaseSummary() {
   const result = buildLotReleaseSummary(
     state.headers,
     dataRows(),
-    useFiltered ? filteredRows() : dataRows(),
+    useFiltered ? filteredRows() : analysisRows(),
     selectedLot,
     requiredNumber("release-monitor"),
     requiredNumber("release-not-ok")
@@ -4619,7 +4652,7 @@ function createAssessment() {
     monitorLimit: requiredNumber("assessment-monitor"),
     outlierLimit: requiredNumber("assessment-outlier")
   };
-  const assessment = buildV90LotAssessment(state.headers, dataRows(), mode === "filtered" ? filteredRows() : dataRows(), { ...options, parameter });
+  const assessment = buildV90LotAssessment(state.headers, analysisRows(), mode === "filtered" ? filteredRows() : analysisRows(), { ...options, parameter });
   const secondaryParameters = state.v90Parameters.filter((item) => item !== parameter && zoneColumns(state.headers, item)?.every((column) => column >= 0));
   state.lastAssessment = {
     parameter,
@@ -4630,7 +4663,7 @@ function createAssessment() {
     referenceViewZone: 1,
     options,
     secondaryParameters,
-    comparisonLots:state.lots.filter(item=>!sameDataValue(item,lot)),
+    comparisonLots:eligibleLots().filter(item=>!sameDataValue(item,lot)),
     secondaryParameter: "",
     secondaryLot:"",
     secondaryAssessment: null,
@@ -4675,7 +4708,7 @@ function buildSecondaryAssessment() {
   }
   try {
     current.secondaryAssessment = buildV90LotAssessment(
-      state.headers, dataRows(), current.mode === "filtered" ? filteredRows() : dataRows(),
+      state.headers, analysisRows(), current.mode === "filtered" ? filteredRows() : analysisRows(),
       options
     );
   } catch (error) {
@@ -5204,7 +5237,7 @@ function directionalAssessmentColors(signedScore, monitorLimit, outlierLimit) {
 
 function zoneProfileRows(sourceId='all',lot='') {
   const scope=byId('zone-profile-data-scope').value;
-  let rows=scope==='filtered'?filteredRows():dataRows();
+  let rows=scope==='filtered'?filteredRows():analysisRows();
   if(sourceId!=='all')rows=rows.filter(row=>combinedContext.origins.get(row)?.source.id===sourceId);
   if(lot){const lotColumn=headerIndex(state.headers,'Lot');rows=lotColumn<0?[]:rows.filter(row=>sameDataValue(row[lotColumn],lot));}
   return rows;
@@ -5292,7 +5325,7 @@ function saveZoneProfileSnapshot(index) {
 
 function correlationRowsFor(sourceId='all',lot='') {
   const scope=byId('correlation-data-scope').value;
-  let rows=scope==='all'||scope==='single'?dataRows():filteredRows();
+  let rows=scope==='all'||scope==='single'?analysisRows():filteredRows();
   if(sourceId!=='all')rows=rows.filter(row=>combinedContext.origins.get(row)?.source.id===sourceId);
   if(lot){const lotColumn=headerIndex(state.headers,'Lot');rows=lotColumn<0?[]:rows.filter(row=>sameDataValue(row[lotColumn],lot));}
   return rows;
@@ -5887,13 +5920,38 @@ async function updateLotPeriodFilter() {
   setStatus(result.error || "Lot period filter updated.", Boolean(result.error), !result.error);
 }
 
-function lotPeriodSelection() {
-  const rows = selectedRows();
+function analysisRows() {
+  return periodEligibleRows(state.headers, dataRows());
+}
+
+function eligibleLots() {
+  const column = headerIndex(state.headers, "Lot");
+  return column < 0 ? [] : getLotValues(analysisRows(), column);
+}
+
+function refreshPeriodLotChoices() {
+  renderFilterOptions();
+  syncGaussianLotChoices();
+  syncCorrelationComparisonControls();
+  syncZoneProfileLots();
+  syncPeriodLots();
+  const lots = eligibleLots();
+  const release = byId("release-lot");
+  fillSelect(release, lots, release.value);
+  release.disabled = byId("run-release").disabled = !lots.length;
+}
+
+function periodEligibleRows(headers, rows) {
+  return lotPeriodSelection(rows, headers).rows;
+}
+
+function lotPeriodSelection(rows = null, headers = state.headers) {
+  rows ??= selectedRows();
   if (!byId("limit-lot-period").checked) return { rows, undatedLotCount: 0 };
   try {
     if (state.periodFilterLoading) throw new Error("Reading production dates...");
     if (state.periodFilterError) throw new Error(state.periodFilterError);
-    return filterLotsByPeriod(state.headers, rows, state.trendDateLookup || new Map(), {
+    return filterLotsByPeriod(headers, rows, state.trendDateLookup || new Map(), {
       startDate: byId("lot-period-start").value,
       endDate: byId("lot-period-end").value
     });
@@ -5907,12 +5965,12 @@ function filteredRows() {
 }
 
 function rowsForAnalysis(scopeId) {
-  return byId(scopeId).value === "all" ? dataRows() : filteredRows();
+  return byId(scopeId).value === "all" ? analysisRows() : filteredRows();
 }
 
 function syncAssessmentLots() {
   if (!state.headers.length) return;
-  const lots = state.lots;
+  const lots = eligibleLots();
   const previous = byId("assessment-lot").value;
   fillSelect(byId("assessment-lot"), lots, lots.includes(previous) ? previous : lots[0]);
   byId("assessment-lot").disabled = !lots.length;
@@ -5924,7 +5982,7 @@ function syncAssessmentLots() {
 function syncAssessmentCompareLots() {
   const selectedLot = byId("assessment-lot").value;
   const control = byId("assessment-compare-lot");
-  const lots = state.lots.filter((lot) => !sameDataValue(lot, selectedLot));
+  const lots = eligibleLots().filter((lot) => !sameDataValue(lot, selectedLot));
   const previous = control.value;
   fillSelect(control, ["", ...lots], lots.some((lot) => sameDataValue(lot, previous)) ? previous : "", (value) => value || "One Lot");
   control.disabled = !lots.length;
@@ -5932,7 +5990,7 @@ function syncAssessmentCompareLots() {
 
 function syncAssessmentReferenceLots() {
   const selectedLot = byId("assessment-lot").value;
-  const lots = state.lots.filter((lot) => text(lot).toUpperCase() !== text(selectedLot).toUpperCase());
+  const lots = eligibleLots().filter((lot) => text(lot).toUpperCase() !== text(selectedLot).toUpperCase());
   const previous = byId("assessment-reference-lot").value;
   fillSelect(byId("assessment-reference-lot"), lots, lots.includes(previous) ? previous : lots[0]);
   byId("assessment-reference-lot").disabled = !lots.length || byId("assessment-reference").value !== "reference-lot";
@@ -5948,7 +6006,7 @@ function assessmentLotKey(value) {
 
 function availableEqualReferenceLots() {
   const target = assessmentLotKey(byId("assessment-lot").value);
-  return [...new Map(state.lots.filter((lot) => assessmentLotKey(lot) !== target)
+  return [...new Map(eligibleLots().filter((lot) => assessmentLotKey(lot) !== target)
     .map((lot) => [assessmentLotKey(lot), lot])).values()];
 }
 
@@ -6056,7 +6114,7 @@ function syncGaussianMethod() {
   if (truncatedOption.disabled && methodSelect.value === "nacl-truncated") methodSelect.value = "standard";
   const mixture=methodSelect.value==='mixture-2'||methodSelect.value==='mixture-3';
   const comparisonRequested=Boolean(byId('gaussian-compare-data-scope').value!=='none'||byId('gaussian-compare-parameter').value||byId('gaussian-compare-source')?.value||byId('gaussian-compare-worksheet')?.value);
-  const comparison2Requested=Boolean(byId('gaussian-compare2-data-scope').value!=='none'&&byId('gaussian-compare2-source')?.value);
+  const comparison2Requested=Boolean(byId('gaussian-compare2-data-scope').value.startsWith('mean-group:') || (byId('gaussian-compare2-data-scope').value!=='none'&&byId('gaussian-compare2-source')?.value));
   byId('gaussian-mixture-row').hidden=!mixture;
   byId('gaussian-initial-means').disabled=!mixture || !state.workbook;
   byId('gaussian-compare-initial-means-field').hidden=!mixture || !comparisonRequested;
