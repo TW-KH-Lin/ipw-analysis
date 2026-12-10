@@ -297,6 +297,7 @@ function bindEvents() {
   byId("workbook-save-as")?.addEventListener("click",()=>runAction(savePendingWorkbookAs));
   byId("source-sheet").addEventListener("change", () => {invalidateWorkbookComparison();runAction(() => selectSource(byId("source-sheet").value));});
   byId("filter-mode").addEventListener("change", () => {
+    if (byId("filter-mode").value !== "lots") resetMeanGroupLotFilter();
     invalidateAnalyses();
     renderFilterOptions();
     renderCurrentData();
@@ -457,7 +458,12 @@ function bindEvents() {
   ["assessment-monitor", "assessment-outlier", "assessment-mu", "assessment-sigma"].forEach((id) => {
     byId(id).addEventListener("input", invalidateAssessment);
   });
-  byId("summary-parameter").addEventListener("change",()=>{state.summaryMeanSelectedGroups.clear();renderCurrentData();});
+  byId("summary-parameter").addEventListener("change", () => {
+    resetMeanGroupLotFilter();
+    clearGaussianMeanGroupScopes();
+    invalidateAnalyses();
+    renderCurrentData();
+  });
   byId("apply-summary-mean-groups").addEventListener("click",()=>runAction(applySummaryMeanGroups));
   byId("clear-summary-mean-groups").addEventListener("click",clearSummaryMeanGroups);
   byId("summary-mean-cutoffs").addEventListener("keydown",event=>{if(event.key==='Enter'){event.preventDefault();runAction(applySummaryMeanGroups);}});
@@ -663,6 +669,7 @@ async function activateCombinedAnalysis() {
   const {headers,rows,origins}=buildCombinedDataset(sources);
   combinedContext.active=true;combinedContext.selectedIds=ids;combinedContext.origins=origins;
   state.workbookName=`Combined_${entries.map(entry=>entry.file.name.replace(/\.[^.]+$/,'')).join('_')}`;
+  resetMeanGroupLotFilter();
   state.source='Combined comparison';state.headers=headers;state.rows=rows;state.sourceLocations=new Map();state.sourceColumns=[];state.generatedClean=false;
   state.dataLabels=[];state.newLotImport=null;state.lastBuild=null;
   state.lotClassifications=new Map();state.classificationEdits=new Map();state.classificationsUnsaved=false;
@@ -921,7 +928,8 @@ async function parseWorkbook(data, fileName) {
   state.assessmentBatchQuery = "";
   state.assessmentSecondaryBatchQuery = "";
   state.summaryMeanCutoffs = [];
-  state.summaryMeanSelectedGroups.clear();
+  resetMeanGroupLotFilter();
+  clearGaussianMeanGroupScopes();
   byId("summary-mean-cutoffs").value = "";
   state.lastBuild = null;
   state.gaussianSnapshots = [];
@@ -992,6 +1000,8 @@ async function selectSource(sheetName) {
   setStatus(`Reading ${sheetName}...`);
   const source = prepareSource(sheetName);
   if (state.source !== sheetName) {
+    resetMeanGroupLotFilter();
+    clearGaussianMeanGroupScopes();
     state.assessmentBatchQuery = "";
     state.assessmentSecondaryBatchQuery = "";
     state.equalReferenceLots.clear();
@@ -2300,8 +2310,8 @@ function populateWorkbookControls() {
 function renderCurrentData() {
   if (!state.headers.length) return;
   syncAssessmentLots();
-  renderDataMetrics();
   renderSummaryTable();
+  renderDataMetrics();
   refreshPeriodLotChoices();
   renderPreviewTable();
   renderClassificationTable();
@@ -2412,6 +2422,7 @@ function handleFilterOptionChange(event) {
   if (!event.target.matches('input[type="checkbox"]')) return;
   const mode = byId("filter-mode").value;
   if (mode !== "lots" && mode !== "classification") return;
+  if (mode === "lots") state.summaryMeanSelectedGroups.clear();
   const selection = state.filterSelections[mode];
   if (event.target.checked) selection.add(event.target.value);
   else selection.delete(event.target.value);
@@ -2423,6 +2434,7 @@ function handleFilterOptionChange(event) {
 function setAllFilterOptions(checked) {
   const mode = byId("filter-mode").value;
   if (mode !== "lots" && mode !== "classification") return;
+  if (mode === "lots") state.summaryMeanSelectedGroups.clear();
   state.filterSelections[mode] = checked ? new Set(mode === "lots" ? eligibleLots() : filterValues(mode)) : new Set();
   state.filterInitialized[mode] = true;
   renderFilterOptions();
@@ -2579,6 +2591,22 @@ function renderDataMetrics() {
   ].join("");
 }
 
+function resetMeanGroupLotFilter() {
+  if (!state.summaryMeanSelectedGroups.size) return;
+  state.summaryMeanSelectedGroups.clear();
+  state.filterSelections.lots = new Set();
+  state.filterInitialized.lots = false;
+  const mode = byId("filter-mode");
+  if (mode.value === "lots") mode.value = "all";
+}
+
+function clearGaussianMeanGroupScopes() {
+  for (const id of ["gaussian-data-scope", "gaussian-compare-data-scope", "gaussian-compare2-data-scope"]) {
+    const select = byId(id);
+    if (select.value.startsWith("mean-group:")) select.selectedIndex = 0;
+  }
+}
+
 function renderSummaryTable() {
   const parameter = byId("summary-parameter").value || state.parameters[0];
   const cutoffs=state.summaryMeanCutoffs;
@@ -2593,7 +2621,8 @@ function renderSummaryTable() {
   const labels=meanGroupLabels(cutoffs),groups=new Map(labels.map(label=>[label,[]]));
   const categorized=[...rows.slice(0,1).map(header=>[...header.slice(0,6),'Mean group',...header.slice(6)])];
   rows.slice(1).forEach(row=>{
-    const mean=Number(row[5]),label=Number.isFinite(mean)?meanGroupLabel(mean,cutoffs):'No numeric mean';
+    const mean = isNumeric(row[5]) ? number(row[5]) : NaN;
+    const label = Number.isFinite(mean) ? meanGroupLabel(mean, cutoffs) : 'No numeric mean';
     if(!groups.has(label))groups.set(label,[]);groups.get(label).push({lot:row[0],mean});
     categorized.push([...row.slice(0,6),label,...row.slice(6)]);
   });
@@ -2602,24 +2631,54 @@ function renderSummaryTable() {
     return {label,index,lots:items.map(item=>text(item.lot)).filter(Boolean),stats};
   });
   state.summaryMeanGroups = overviewRows.map(group => ({...group, label: `${parameter} · ${group.label}`, members: new Set(group.lots)}));
-  for(const index of [...state.summaryMeanSelectedGroups])if(!overviewRows[index]?.lots.length)state.summaryMeanSelectedGroups.delete(index);
-  const selectedItems=overviewRows.filter(item=>state.summaryMeanSelectedGroups.has(item.index));
-  const combinedLots=[...new Set(selectedItems.flatMap(item=>item.lots))];
-  byId("summary-mean-group-overview").innerHTML=`<div class="section-heading"><h3>Mean groups · ${escapeHtml(parameter)}</h3></div><div class="table-wrap mini-table summary-mean-group-table"><table><thead><tr><th>Mean group</th><th>Lots</th><th>Average Lot mean</th><th>Minimum Lot mean</th><th>Maximum Lot mean</th><th>Use for analysis</th></tr></thead><tbody>${overviewRows.map(item=>{const active=state.summaryMeanSelectedGroups.has(item.index);return `<tr class="${active?'is-selected':''}"><td>${escapeHtml(item.label)}</td><td>${formatInteger(item.lots.length)}</td><td>${item.stats?formatNumber(item.stats.mean,4):''}</td><td>${item.stats?formatNumber(item.stats.min,4):''}</td><td>${item.stats?formatNumber(item.stats.max,4):''}</td><td><button type="button" class="command summary-use-mean-group ${active?'is-selected':''}" data-mean-group-index="${item.index}" aria-pressed="${active}" ${item.lots.length?'':'disabled'}>${active?'Remove these Lots':'Add these Lots'}</button></td></tr>`;}).join('')}</tbody></table></div>`;
-  byId("summary-mean-group-overview").querySelectorAll('.summary-use-mean-group').forEach(button=>button.addEventListener('click',()=>{
-    const selected=overviewRows[Number(button.dataset.meanGroupIndex)];
-    if(!selected?.lots.length)return;
-    if(state.summaryMeanSelectedGroups.has(selected.index))state.summaryMeanSelectedGroups.delete(selected.index);
-    else state.summaryMeanSelectedGroups.add(selected.index);
-    const activeGroups=overviewRows.filter(item=>state.summaryMeanSelectedGroups.has(item.index));
-    const lots=[...new Set(activeGroups.flatMap(item=>item.lots))];
-    byId('filter-mode').value=lots.length?'lots':'all';
-    state.filterSelections.lots=new Set(lots);
-    state.filterInitialized.lots=Boolean(lots.length);
-    renderFilterOptions();invalidateAnalyses();renderCurrentData();
-    setStatus(lots.length?`Combined ${activeGroups.length} mean group(s): ${lots.length} Lots selected. Use Filtered lots in analysis Data scope.`:'Mean-group Lot selection cleared.',false,true);
+  const selectedGroups = state.summaryMeanSelectedGroups;
+  const combinedLots = new Set(overviewRows.filter(group => selectedGroups.has(group.index)).flatMap(group => group.lots));
+  if (selectedGroups.size) {
+    byId("filter-mode").value = "lots";
+    state.filterSelections.lots = combinedLots;
+    state.filterInitialized.lots = true;
+  }
+  const overview = byId("summary-mean-group-overview");
+  overview.innerHTML = `
+    <div class="section-heading"><h3>Mean groups · ${escapeHtml(parameter)}</h3></div>
+    <p>Select multiple groups in the <strong>Filtered lots</strong> column to analyze their Lots together.</p>
+    <div class="table-wrap mini-table summary-mean-group-table">
+      <table>
+        <thead><tr><th>Mean group</th><th>Filtered lots</th><th>Lots</th><th>Average Lot mean</th><th>Minimum Lot mean</th><th>Maximum Lot mean</th></tr></thead>
+        <tbody>${overviewRows.map(group => {
+          const selected = selectedGroups.has(group.index);
+          return `<tr class="${selected ? "is-selected" : ""}">
+            <td>${escapeHtml(group.label)}</td>
+            <td><button type="button" class="command summary-use-mean-group ${selected ? "is-selected" : ""}"
+              data-mean-group-index="${group.index}" aria-pressed="${selected}" ${selected || group.lots.length ? "" : "disabled"}>
+              ${selected ? "Remove these Lots" : "Add these Lots"}</button></td>
+            <td>${formatInteger(group.lots.length)}</td>
+            <td>${formatNumber(group.stats?.mean, 4)}</td>
+            <td>${formatNumber(group.stats?.min, 4)}</td>
+            <td>${formatNumber(group.stats?.max, 4)}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>`;
+  overview.querySelectorAll(".summary-use-mean-group").forEach(button => button.addEventListener("click", () => {
+    const index = Number(button.dataset.meanGroupIndex);
+    if (selectedGroups.has(index)) {
+      if (selectedGroups.size === 1) resetMeanGroupLotFilter();
+      else selectedGroups.delete(index);
+    } else {
+      selectedGroups.add(index);
+    }
+    invalidateAnalyses();
+    renderCurrentData();
+    const count = state.summaryMeanSelectedGroups.size;
+    setStatus(count
+      ? `Filtered lots: ${formatInteger(state.filterSelections.lots.size)} Lots from ${formatInteger(count)} Mean groups.`
+      : "Mean-group Lot selection cleared.", false, true);
+    overview.querySelector(`[data-mean-group-index="${index}"]`)?.focus({preventScroll: true});
   }));
-  byId("summary-mean-group-status").textContent=`${formatInteger(categorized.length-1)} Lots categorized from the eligible dataset.${selectedItems.length?` ${selectedItems.length} groups selected · ${formatInteger(combinedLots.length)} combined Lots.`:''}`;
+  byId("summary-mean-group-status").textContent = selectedGroups.size
+    ? `Filtered lots: ${formatInteger(combinedLots.size)} Lots from ${formatInteger(selectedGroups.size)} Mean groups.`
+    : `${formatInteger(categorized.length - 1)} Lots categorized.`;
   byId("summary-table").innerHTML=renderTable(categorized,{empty:"No summary rows."});
 }
 
@@ -2639,18 +2698,21 @@ function meanGroupLabel(value,cutoffs) {
 
 function applySummaryMeanGroups() {
   state.summaryMeanCutoffs=parseSummaryMeanCutoffs(byId('summary-mean-cutoffs').value);
-  state.summaryMeanSelectedGroups.clear();
+  resetMeanGroupLotFilter();
+  clearGaussianMeanGroupScopes();
   byId('summary-mean-cutoffs').value=state.summaryMeanCutoffs.map(value=>inputNumber(value)).join(', ');
-  renderSummaryTable();
-  syncGaussianLotChoices();
-  invalidateGaussian();
+  invalidateAnalyses();
+  renderCurrentData();
   setStatus(`Applied ${state.summaryMeanCutoffs.length+1} mean groups to the eligible dataset.`,false,true);
 }
 
 function clearSummaryMeanGroups() {
-  state.summaryMeanCutoffs=[];state.summaryMeanSelectedGroups.clear();byId('summary-mean-cutoffs').value='';renderSummaryTable();
-  syncGaussianLotChoices();
-  invalidateGaussian();
+  state.summaryMeanCutoffs = [];
+  resetMeanGroupLotFilter();
+  clearGaussianMeanGroupScopes();
+  byId('summary-mean-cutoffs').value = '';
+  invalidateAnalyses();
+  renderCurrentData();
   setStatus('Cleared Summary mean groups.',false,true);
 }
 
