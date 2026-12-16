@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="workspace2.css?v=52">
     <script defer src="../vendor/xlsx.full.min.js"></script>
     <script defer src="../vendor/exceljs.min.js"></script>
-    <script type="module" src="../iphone-app.js?v=179"></script>
+    <script type="module" src="../iphone-app.js?v=180"></script>
     <script type="module" src="../workspace/workspace-ui.js?v=6"></script>
     <script type="module" src="workspace2-ui.js?v=3"></script>
     <script type="module" src="complaint-context.js?v=6"></script>
@@ -73,6 +73,7 @@
           <select id="filter-mode" disabled>
             <option value="all">All data</option>
             <option value="lots">Selected lots</option>
+            <option id="lot-range-filter-mode" value="lot-range" disabled>Lot range group</option>
             <option value="classification">Classification</option>
             <option value="classification-keyword">Classification keyword</option>
           </select>
@@ -107,6 +108,24 @@
         </div>
         <p id="lot-period-status" class="classification-status" role="status">All selected lots; no date limit.</p>
       </section>
+
+      <details id="lot-range-panel" class="filter-options-panel" hidden>
+        <summary>Lot range groups</summary>
+        <div class="form-grid">
+          <label>Start Lot<select id="lot-range-start"></select></label>
+          <label>End Lot<select id="lot-range-end"></select></label>
+          <label>Group name<input id="lot-range-name" maxlength="80" autocomplete="off" placeholder="Optional"></label>
+        </div>
+        <div class="compact-actions"><button id="save-lot-range" type="button">Save &amp; apply range</button></div>
+        <div class="form-grid">
+          <label>Saved groups<select id="lot-range-group"></select></label>
+        </div>
+        <div class="compact-actions">
+          <button id="apply-lot-range" type="button">Apply group</button>
+          <button id="delete-lot-range" type="button">Remove group</button>
+        </div>
+        <p id="lot-range-status" class="classification-status" role="status"></p>
+      </details>
 
       <div class="local-workbook-action">
         <button id="load-local-workbook" class="command" type="button">Load Test.xlsx from Mac</button>

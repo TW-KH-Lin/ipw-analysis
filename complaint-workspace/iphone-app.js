@@ -126,6 +126,8 @@ const GENERATED_CORRECTED = "Generated Clean_Data_Cor";
 const ZONES = [1, 2, 3, 4, 5, 6];
 const TREND_COLORS = ["#195d8d", "#2e7d4f", "#a86a00", "#b3261e", "#7656a1", "#00838f"];
 let pendingWorkbookDownload = null;
+const lotRangeGroupsByDataset = new Map();
+const lotNumberCollator = new Intl.Collator(undefined, { numeric: true });
 
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
@@ -187,7 +189,10 @@ function bindRememberedSettings() {
   byId("remember-settings").addEventListener("change", () => {
     setRememberSettings(byId("remember-settings").checked);
     byId("remember-settings").checked = rememberSettingsEnabled();
-    if (rememberSettingsEnabled()) saveAnalysisSettings();
+    if (rememberSettingsEnabled()) {
+      saveAnalysisSettings();
+      for (const [key, groups] of lotRangeGroupsByDataset) writePreference(key, groups);
+    }
   });
   byId("clear-saved-settings").addEventListener("click", () => {
     clearPreferences();
@@ -297,11 +302,23 @@ function bindEvents() {
   byId("workbook-save-as")?.addEventListener("click",()=>runAction(savePendingWorkbookAs));
   byId("source-sheet").addEventListener("change", () => {invalidateWorkbookComparison();runAction(() => selectSource(byId("source-sheet").value));});
   byId("filter-mode").addEventListener("change", () => {
-    if (byId("filter-mode").value !== "lots") resetMeanGroupLotFilter();
+    const mode = byId("filter-mode").value;
+    if (mode !== "lots") resetMeanGroupLotFilter();
+    if (mode === "lot-range") byId("lot-range-panel").open = true;
     invalidateAnalyses();
     renderFilterOptions();
     renderCurrentData();
   });
+  byId("save-lot-range").addEventListener("click", () => runAction(saveLotRange));
+  byId("apply-lot-range").addEventListener("click", applyLotRange);
+  byId("delete-lot-range").addEventListener("click", deleteLotRange);
+  byId("lot-range-group").addEventListener("change", () => {
+    if (byId("filter-mode").value === "lot-range") applyLotRange();
+    else syncLotRangeControls();
+  });
+  for (const id of ["lot-range-start", "lot-range-end"]) {
+    byId(id).addEventListener("change", syncLotRangeControls);
+  }
   byId("type-filter").addEventListener("change", () => {
     invalidateAnalyses();
     renderCurrentData();
@@ -670,6 +687,7 @@ async function activateCombinedAnalysis() {
   combinedContext.active=true;combinedContext.selectedIds=ids;combinedContext.origins=origins;
   state.workbookName=`Combined_${entries.map(entry=>entry.file.name.replace(/\.[^.]+$/,'')).join('_')}`;
   resetMeanGroupLotFilter();
+  resetLotRangeSelection();
   state.source='Combined comparison';state.headers=headers;state.rows=rows;state.sourceLocations=new Map();state.sourceColumns=[];state.generatedClean=false;
   state.dataLabels=[];state.newLotImport=null;state.lastBuild=null;
   state.lotClassifications=new Map();state.classificationEdits=new Map();state.classificationsUnsaved=false;
@@ -904,6 +922,7 @@ async function parseWorkbook(data, fileName) {
   invalidateGaussian();
   state.sourceLocations.clear();
   byId("gaussian-visible-rows").checked = false;
+  resetLotRangeSelection();
   state.workbookName = fileName;
   state.originalData = data.slice(0);
   state.generatedSources = new Map();
@@ -1000,6 +1019,7 @@ async function selectSource(sheetName) {
   setStatus(`Reading ${sheetName}...`);
   const source = prepareSource(sheetName);
   if (state.source !== sheetName) {
+    resetLotRangeSelection();
     resetMeanGroupLotFilter();
     clearGaussianMeanGroupScopes();
     state.assessmentBatchQuery = "";
@@ -1030,6 +1050,8 @@ async function selectSource(sheetName) {
   state.lots = lotColumn >= 0 ? getLotValues(dataRows(), lotColumn) : [];
   state.types = getTypeValues();
   populateWorkbookControls();
+  syncLotRangeControls();
+  syncGaussianLotChoices();
   restoreAnalysisSettings();
   state.lastGaussian = null;
   state.lastTrend = null;
@@ -2309,6 +2331,7 @@ function populateWorkbookControls() {
 
 function renderCurrentData() {
   if (!state.headers.length) return;
+  syncLotRangeControls();
   syncAssessmentLots();
   renderSummaryTable();
   renderDataMetrics();
@@ -2591,6 +2614,118 @@ function renderDataMetrics() {
   ].join("");
 }
 
+function lotRangePreferenceKey() {
+  return `${datasetPreferenceKey(state.workbookName, state.source, [])}:lot-ranges`;
+}
+
+function compareLotNumbers(first, second) {
+  return lotNumberCollator.compare(first, second) || first.localeCompare(second);
+}
+
+function lotInRange(lot, range) {
+  return Boolean(lot && range && compareLotNumbers(lot, range.start) >= 0 && compareLotNumbers(lot, range.end) <= 0);
+}
+
+function savedLotRanges() {
+  if (!state.workbook || !state.headers.length || combinedContext.active) return [];
+  const key = lotRangePreferenceKey();
+  if (!lotRangeGroupsByDataset.has(key)) {
+    const saved = readPreference(key, []);
+    lotRangeGroupsByDataset.set(key, Array.isArray(saved) ? saved.filter(group =>
+      group && ["id", "name", "start", "end"].every(field => typeof group[field] === "string" && group[field])
+      && compareLotNumbers(group.start, group.end) <= 0
+    ) : []);
+  }
+  return lotRangeGroupsByDataset.get(key);
+}
+
+function selectedLotRange() {
+  return savedLotRanges().find(group => group.id === byId("lot-range-group").value);
+}
+
+function resetLotRangeSelection() {
+  const mode = byId("filter-mode");
+  if (mode.value === "lot-range") mode.value = "all";
+  for (const id of ["lot-range-start", "lot-range-end", "lot-range-group", "lot-range-name"]) byId(id).value = "";
+  for (const id of ["gaussian-data-scope", "gaussian-compare-data-scope", "gaussian-compare2-data-scope"]) {
+    const select = byId(id);
+    if (select.value.startsWith("lot-range:")) select.selectedIndex = 0;
+  }
+}
+
+function syncLotRangeControls() {
+  const available = Boolean(state.workbook && !combinedContext.active && headerIndex(state.headers, "Lot") >= 0);
+  byId("lot-range-panel").hidden = !available;
+  const groups = savedLotRanges();
+  byId("lot-range-filter-mode").disabled = !groups.length;
+  if (!groups.length && byId("filter-mode").value === "lot-range") byId("filter-mode").value = "all";
+  if (!available) return;
+
+  const lots = eligibleLots().sort(compareLotNumbers);
+  for (const id of ["lot-range-start", "lot-range-end"]) {
+    const select = byId(id);
+    fillSelect(select, ["", ...lots], select.value, value => value || "Select a Lot");
+    select.disabled = !lots.length;
+  }
+  const start = byId("lot-range-start").value, end = byId("lot-range-end").value;
+  byId("save-lot-range").disabled = !start || !end || compareLotNumbers(start, end) > 0;
+  const select = byId("lot-range-group");
+  fillSelect(select, groups.map(group => group.id), select.value, id => {
+    const {name, start, end} = groups.find(group => group.id === id);
+    return name === `${start} – ${end}` ? name : `${name} (${start} – ${end})`;
+  });
+  const group = selectedLotRange();
+  select.disabled = byId("apply-lot-range").disabled = byId("delete-lot-range").disabled = !group;
+  byId("lot-range-status").textContent = start && end && compareLotNumbers(start, end) > 0
+    ? "End Lot must be at or after Start Lot."
+    : group ? `${formatInteger(lots.filter(lot => lotInRange(lot, group)).length)} eligible Lots in this group.`
+    : lots.length ? "Select the first and last Lot to save an inclusive range." : "No Lots are available in the selected period.";
+}
+
+function saveLotRange() {
+  const start = byId("lot-range-start").value, end = byId("lot-range-end").value;
+  const lots = eligibleLots();
+  if (!lots.includes(start) || !lots.includes(end) || compareLotNumbers(start, end) > 0) {
+    throw new Error("Select an available Start Lot and an End Lot at or after it.");
+  }
+  const input = byId("lot-range-name");
+  const name = input.value.trim() || `${start} – ${end}`;
+  const groups = savedLotRanges();
+  if (groups.some(group => group.name.toLowerCase() === name.toLowerCase())) {
+    throw new Error("This group name is already in use. Enter a different name.");
+  }
+  const group = { id: crypto.randomUUID(), name, start, end };
+  groups.push(group);
+  writePreference(lotRangePreferenceKey(), groups);
+  input.value = "";
+  syncLotRangeControls();
+  byId("lot-range-group").value = group.id;
+  applyLotRange();
+}
+
+function applyLotRange() {
+  const group = selectedLotRange();
+  if (!group) return;
+  resetMeanGroupLotFilter();
+  byId("filter-mode").value = "lot-range";
+  invalidateAnalyses();
+  renderCurrentData();
+  setStatus(`Lot range group applied: ${group.name}.`, false, true);
+}
+
+function deleteLotRange() {
+  const group = selectedLotRange();
+  if (!group) return;
+  const groups = savedLotRanges();
+  groups.splice(groups.indexOf(group), 1);
+  writePreference(lotRangePreferenceKey(), groups);
+  if (byId("filter-mode").value === "lot-range") byId("filter-mode").value = "all";
+  invalidateAnalyses();
+  renderCurrentData();
+  saveAnalysisSettings();
+  setStatus(`Lot range group removed: ${group.name}.`, false, true);
+}
+
 function resetMeanGroupLotFilter() {
   if (!state.summaryMeanSelectedGroups.size) return;
   state.summaryMeanSelectedGroups.clear();
@@ -2850,11 +2985,13 @@ function gaussianDatasetForWorksheet(worksheet) {
 
 function gaussianFilteredDatasetRows(dataset) {
   const filterMode=byId('filter-mode').value || 'all',typeValue=byId('type-filter').value || ALL,keyword=byId('classification-keyword').value;
+  const range = filterMode === 'lot-range' ? selectedLotRange() : null;
   const lotColumn=headerIndex(dataset.headers,'Lot'),typeColumn=headerIndex(dataset.headers,'Type'),classificationColumn=headerIndex(dataset.headers,'Classification');
   return dataset.rows.map((row,index)=>({row,index})).filter(({row})=>{
     if(!isDataRow(dataset.headers,row))return false;
     if(typeValue!==ALL&&typeColumn>=0&&text(row[typeColumn])!==typeValue)return false;
     if(filterMode==='lots'&&lotColumn>=0&&!state.filterSelections.lots.has(text(row[lotColumn])))return false;
+    if (filterMode === 'lot-range' && !lotInRange(text(row[lotColumn]), range)) return false;
     if(filterMode==='classification-keyword'&&!classificationIncludesKeyword(row[classificationColumn],keyword))return false;
     if(filterMode==='classification'){
       const value=classificationColumn>=0&&text(row[classificationColumn])?text(row[classificationColumn]):UNCLASSIFIED;
@@ -2875,19 +3012,42 @@ function gaussianLotsForSource(sourceId,worksheet=byId('gaussian-worksheet')?.va
   return [...lots].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 }
 
+function isGaussianGroupScope(scope) {
+  return scope.startsWith("mean-group:") || scope.startsWith("lot-range:");
+}
+
+function gaussianScopeLabel(scope, lot) {
+  const meanGroup = state.summaryMeanGroups.find(group => scope === `mean-group:${group.index}`);
+  const lotRange = scope.startsWith("lot-range:") && savedLotRanges().find(group => scope === `lot-range:${group.id}`);
+  if (meanGroup) return meanGroup.label;
+  if (lotRange) return lotRange.name;
+  if (scope === "single") return `Lot ${lot}`;
+  if (scope === "filtered") {
+    const activeRange = byId("filter-mode").value === "lot-range" && selectedLotRange();
+    return activeRange ? `Filtered lots · ${activeRange.name}` : "Filtered lots";
+  }
+  return "All lots";
+}
+
 function syncGaussianLotChoices() {
   const primaryWorksheet = byId('gaussian-worksheet').value || state.source;
   const comparisonWorksheet = byId('gaussian-compare-worksheet').value || primaryWorksheet;
+  const ranges = savedLotRanges();
   [['gaussian-data-scope', primaryWorksheet], ['gaussian-compare-data-scope', comparisonWorksheet],
     ['gaussian-compare2-data-scope', primaryWorksheet]].forEach(([id, worksheet]) => {
     const select = byId(id), previous = select.value;
-    select.querySelectorAll('[data-mean-group]').forEach(option => option.remove());
+    select.querySelectorAll('[data-mean-group], [data-lot-range]').forEach(option => option.remove());
     if (!combinedContext.active && worksheet === state.source) {
       state.summaryMeanGroups.filter(group => group.members.size).forEach(group => {
         const option = new Option(`Mean group · ${group.label}`, `mean-group:${group.index}`);
         option.dataset.meanGroup = 'true';
         select.add(option);
       });
+      for (const range of ranges) {
+        const option = new Option(`Lot range · ${range.name}`, `lot-range:${range.id}`);
+        option.dataset.lotRange = "true";
+        select.add(option);
+      }
     }
     if ([...select.options].some(option => option.value === previous)) select.value = previous;
   });
@@ -2911,7 +3071,8 @@ function syncGaussianLotChoices() {
   fillSelect(byId('gaussian-compare-lot'),comparisonLots,selectedComparison);
   byId('gaussian-compare-lot-field').hidden=!comparisonSingle;
   byId('gaussian-compare-lot').disabled=!comparisonSingle || !comparisonLots.length;
-  byId('gaussian-compare2-row').hidden = !combinedContext.active && !state.summaryMeanGroups.some(group => group.members.size);
+  byId('gaussian-compare2-row').hidden = !combinedContext.active && !(primaryWorksheet === state.source &&
+    (ranges.length || state.summaryMeanGroups.some(group => group.members.size)));
   const comparison2Scope=byId('gaussian-compare2-data-scope').value,comparison2Single=comparison2Scope==='single';
   const comparison2Source=byId('gaussian-compare2-source')?.value||'';
   const comparison2Lots=gaussianLotsForSource(comparison2Source||primarySource,primaryWorksheet);
@@ -2939,6 +3100,11 @@ function gaussianRows(dataset,scope='all',lot='') {
   if (scope.startsWith('mean-group:')) {
     const column = headerIndex(dataset.headers, 'Lot');
     return rows.filter(({row}) => group?.members.has(text(row[column])));
+  }
+  if (scope.startsWith("lot-range:")) {
+    const range = dataset.name === state.source && savedLotRanges().find(group => scope === `lot-range:${group.id}`);
+    const column = headerIndex(dataset.headers, "Lot");
+    return rows.filter(({row}) => lotInRange(text(row[column]), range));
   }
   if(scope!=='single')return rows;
   const lotColumn=headerIndex(dataset.headers,'Lot');
@@ -2989,7 +3155,7 @@ async function createGaussian() {
   const requestedComparisonScope=byId('gaussian-compare-data-scope').value;
   const sourceId=byId('gaussian-source')?.value || 'all';
   const comparisonId=byId('gaussian-compare-source')?.value || '';
-  const comparison2Id=byId('gaussian-compare2-source')?.value || (!combinedContext.active && byId('gaussian-compare2-data-scope').value.startsWith('mean-group:') ? sourceId : '');
+  const comparison2Id=byId('gaussian-compare2-source')?.value || (!combinedContext.active && isGaussianGroupScope(byId('gaussian-compare2-data-scope').value) ? sourceId : '');
   const selectedLot=scope==='single'?byId('gaussian-lot').value:'';
   const comparisonRequested=requestedComparisonScope!=='none' || Boolean(byId('gaussian-compare-worksheet')?.value || byId('gaussian-compare-parameter').value);
   const effectiveComparisonScope=requestedComparisonScope==='none'?scope:requestedComparisonScope;
@@ -3037,8 +3203,7 @@ async function createGaussian() {
   if(comparison2)state.lastGaussian.comparison2.viewRange={start:comparison2.fit.start,end:comparison2.fit.end};
   renderGaussianResult();renderGaussianExtremes();
   byId("save-gaussian-snapshot").disabled = false;byId("export-gaussian-extremes").disabled = false;
-  const scopeLabel=(value,lot)=>state.summaryMeanGroups.find(group => value === `mean-group:${group.index}`)?.label || (value==='single'?`Lot ${lot}`:value==='filtered'?'Filtered lots':'All lots');
-  setStatus(`${comparison?`Gaussian comparison: ${parameter} (${sourceLabel} · ${scopeLabel(scope,selectedLot)}) and ${comparisonParameter} (${comparisonLabel} · ${scopeLabel(effectiveComparisonScope,effectiveComparisonLot)})`:`Gaussian fit: ${sourceLabel} · ${scopeLabel(scope,selectedLot)}`}. ${formatInteger(primary.fit.n)} primary points used.`,false,true);
+  setStatus(`${comparison?`Gaussian comparison: ${parameter} (${sourceLabel} · ${gaussianScopeLabel(scope,selectedLot)}) and ${comparisonParameter} (${comparisonLabel} · ${gaussianScopeLabel(effectiveComparisonScope,effectiveComparisonLot)})`:`Gaussian fit: ${sourceLabel} · ${gaussianScopeLabel(scope,selectedLot)}`}. ${formatInteger(primary.fit.n)} primary points used.`,false,true);
 }
 
 function buildGaussianZoneDistributionsFromRecords(allRecords,method,previousDistributions=[]) {
@@ -3269,8 +3434,7 @@ function gaussianActiveZoneSelection(result=state.lastGaussian) {
 }
 
 function gaussianSelectionLabel(selection) {
-  const group = state.summaryMeanGroups.find(item => selection.scope === `mean-group:${item.index}`);
-  const scope=group ? group.label : selection.scope==='single'?`Lot ${selection.selectedLot}`:selection.scope==='filtered'?'Filtered lots':'All lots';
+  const scope = gaussianScopeLabel(selection.scope, selection.selectedLot);
   return `${selection.parameter} · ${selection.sourceLabel || selection.source} · ${scope}`;
 }
 
@@ -5937,9 +6101,11 @@ function selectedRows() {
   const typeColumn = headerIndex(state.headers, "Type");
   const classificationColumn = headerIndex(state.headers, "Classification");
   const keyword = byId("classification-keyword").value;
+  const range = filterMode === "lot-range" ? selectedLotRange() : null;
   return dataRows().filter((row) => {
     if (typeValue !== ALL && typeColumn >= 0 && text(row[typeColumn]) !== typeValue) return false;
     if (filterMode === "lots" && lotColumn >= 0 && !state.filterSelections.lots.has(text(row[lotColumn]))) return false;
+    if (filterMode === "lot-range" && !lotInRange(text(row[lotColumn]), range)) return false;
     if (filterMode === "classification-keyword" && !classificationIncludesKeyword(row[classificationColumn], keyword)) return false;
     if (filterMode === "classification") {
       const value = classificationColumn >= 0 && text(row[classificationColumn])
@@ -5994,6 +6160,7 @@ function eligibleLots() {
 function refreshPeriodLotChoices() {
   renderFilterOptions();
   syncGaussianLotChoices();
+  syncGaussianMethod();
   syncCorrelationComparisonControls();
   syncZoneProfileLots();
   syncPeriodLots();
@@ -6176,7 +6343,7 @@ function syncGaussianMethod() {
   if (truncatedOption.disabled && methodSelect.value === "nacl-truncated") methodSelect.value = "standard";
   const mixture=methodSelect.value==='mixture-2'||methodSelect.value==='mixture-3';
   const comparisonRequested=Boolean(byId('gaussian-compare-data-scope').value!=='none'||byId('gaussian-compare-parameter').value||byId('gaussian-compare-source')?.value||byId('gaussian-compare-worksheet')?.value);
-  const comparison2Requested=Boolean(byId('gaussian-compare2-data-scope').value.startsWith('mean-group:') || (byId('gaussian-compare2-data-scope').value!=='none'&&byId('gaussian-compare2-source')?.value));
+  const comparison2Requested=Boolean(isGaussianGroupScope(byId('gaussian-compare2-data-scope').value) || (byId('gaussian-compare2-data-scope').value!=='none'&&byId('gaussian-compare2-source')?.value));
   byId('gaussian-mixture-row').hidden=!mixture;
   byId('gaussian-initial-means').disabled=!mixture || !state.workbook;
   byId('gaussian-compare-initial-means-field').hidden=!mixture || !comparisonRequested;
