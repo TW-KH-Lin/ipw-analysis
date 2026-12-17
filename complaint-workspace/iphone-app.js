@@ -3934,7 +3934,7 @@ function renderTrendResult() {
     : "Lot-code fallback";
   const regionalCharts = trend.regional ? `
     <article class="chart-card">
-      <h3>Zone Values</h3>
+      <div class="assessment-plot-toolbar"><h3>Zone Values</h3><button class="command" type="button" data-trend-export="zone">Export PNG</button></div>
       <div class="chart-key">${ZONES.map((zone, index) => `<label><input type="checkbox" data-trend-zone="${zone}" checked> <span style="--key-color:${TREND_COLORS[index]}">Zone ${zone}</span></label>`).join("")}</div>
       <canvas id="trend-zone-chart" aria-label="Zone values over production time"></canvas>
     </article>
@@ -3972,8 +3972,8 @@ function renderTrendResult() {
     </div></details>
     <div class="trend-chart-grid">
       <article class="chart-card">
-        <h3>Lot Mean</h3>
-        ${chartLegend([["Lot mean", TREND_COLORS[0]], ["Center", TREND_COLORS[1]], ["+/-2 SD", TREND_COLORS[3]]])}
+        <div class="assessment-plot-toolbar"><h3>Lot Mean</h3><button class="command" type="button" data-trend-export="lot">Export PNG</button></div>
+        ${chartLegend(lotTrendLegend())}
         <canvas id="trend-lot-chart" aria-label="Lot mean over production time"></canvas>
       </article>
       <article class="chart-card">
@@ -4033,6 +4033,9 @@ function renderTrendResult() {
   }
   requestAnimationFrame(drawTrendCharts);
   byId("trend-result").querySelectorAll("[data-trend-series], [data-trend-zone]").forEach(input => input.addEventListener("change", drawTrendCharts));
+  byId("trend-result").querySelectorAll("[data-trend-export]").forEach(button => {
+    button.addEventListener("click", () => runAction(() => exportTrendPng(button.dataset.trendExport)));
+  });
 }
 
 function chartLegend(items) {
@@ -6980,18 +6983,81 @@ function drawScatter(canvas, current, options={}) {
   ctx.restore();
 }
 
+function lotTrendLegend() {
+  return [["Lot mean", TREND_COLORS[0]], ["Center", TREND_COLORS[1]], ["±2 SD", TREND_COLORS[3]]];
+}
+
+function trendPlotSeries(trend, plot) {
+  if (plot === "zone") {
+    return ZONES.flatMap((zone, index) => {
+      if (!byId("trend-result").querySelector(`[data-trend-zone="${zone}"]`)?.checked) return [];
+      return [{
+        label: `Zone ${zone}`, color: TREND_COLORS[index], width: 1.6, points: true, breakGroups: true,
+        data: trend.batches.map(item => ({x: item.date, y: item.zones[index], group: trendGroup(item.lot)}))
+      }];
+    });
+  }
+  const points = valueFor => trend.lots.map(item => ({x: item.date, y: valueFor(item)}));
+  return [
+    {color: TREND_COLORS[0], width: 2.5, points: true, data: points(item => item.mean)},
+    {color: TREND_COLORS[1], width: 1.5, data: points(() => trend.lotCenter)},
+    {color: TREND_COLORS[3], width: 1.2, dash: [5, 4], data: points(() => trend.lotCenter + 2 * trend.lotSigma)},
+    {color: TREND_COLORS[3], width: 1.2, dash: [5, 4], data: points(() => trend.lotCenter - 2 * trend.lotSigma)}
+  ];
+}
+
+async function exportTrendPng(plot) {
+  const current = state.lastTrend;
+  if (!current) throw new Error("Run Parameter trend before exporting.");
+  if (byId("trend-view-start").getAttribute("aria-invalid") === "true") {
+    throw new Error("Enter a valid time range before exporting.");
+  }
+  const {result: trend, viewRange} = current;
+  const start = byId("trend-view-start").value, end = byId("trend-view-end").value;
+  const series = trendPlotSeries(trend, plot);
+  const hasVisibleValues = series.some(item => item.data.some(point =>
+    Number.isFinite(point.x) && Number.isFinite(point.y) &&
+    (!viewRange || (point.x >= viewRange.min && point.x <= viewRange.max))
+  ));
+  if (!hasVisibleValues) throw new Error("Select a time range and series with values before exporting.");
+
+  const chart = document.createElement("canvas");
+  const width = 1100, chartHeight = 600, headerHeight = 116, scale = 2;
+  drawTrendLineChart(chart, series, {width, height: chartHeight}, viewRange);
+  const canvas = document.createElement("canvas");
+  canvas.width = width * scale;
+  canvas.height = (chartHeight + headerHeight) * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, chartHeight + headerHeight);
+  const title = plot === "zone" ? "Zone Values" : "Lot Mean";
+  ctx.fillStyle = "#172231";
+  ctx.font = "bold 26px sans-serif";
+  ctx.fillText(`Parameter trend · ${title}`, 24, 35, width - 48);
+  ctx.font = "16px sans-serif";
+  ctx.fillText(`${trend.parameter} · ${state.source} · ${start} to ${end}`, 24, 64, width - 48);
+  const legend = plot === "zone" ? series.map(item => [item.label, item.color]) : lotTrendLegend();
+  let legendX = 24;
+  for (const [label, color] of legend) {
+    ctx.fillStyle = color;
+    ctx.fillRect(legendX, 89, 22, 4);
+    ctx.fillStyle = "#172231";
+    ctx.fillText(label, legendX + 30, 96);
+    legendX += 50 + ctx.measureText(label).width;
+  }
+  ctx.drawImage(chart, 0, headerHeight, width, chartHeight);
+  const name = `${baseFileName()}_${safeFilePart(trend.parameter)}_${safeFilePart(title)}_${start}_to_${end}.png`;
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error("The browser could not create the PNG.");
+  downloadBlob(name, blob);
+  setStatus(`Saved ${name}.`, false, true);
+}
+
 function drawTrendCharts() {
   const trend = state.lastTrend?.result;
   if (!trend) return;
-  const lotCenter = trend.lots.map((item) => ({ x: item.date, y: trend.lotCenter }));
-  const lotUpper = trend.lots.map((item) => ({ x: item.date, y: trend.lotCenter + 2 * trend.lotSigma }));
-  const lotLower = trend.lots.map((item) => ({ x: item.date, y: trend.lotCenter - 2 * trend.lotSigma }));
-  drawTrendLineChart(byId("trend-lot-chart"), [
-    { color: TREND_COLORS[0], width: 2.5, points: true, data: trend.lots.map((item) => ({ x: item.date, y: item.mean })) },
-    { color: TREND_COLORS[1], width: 1.5, data: lotCenter },
-    { color: TREND_COLORS[3], width: 1.2, dash: [5, 4], data: lotUpper },
-    { color: TREND_COLORS[3], width: 1.2, dash: [5, 4], data: lotLower }
-  ]);
+  drawTrendLineChart(byId("trend-lot-chart"), trendPlotSeries(trend, "lot"));
 
   const batchPoints = (valueFor) => trend.batches.map((item) => ({
     x: item.date,
@@ -7007,25 +7073,15 @@ function drawTrendCharts() {
   ].filter((_, index) => byId("trend-result").querySelector(`[data-trend-series="${["batch", "rolling", "center", "limits", "limits"][index]}"]`)?.checked));
 
   if (trend.regional) {
-    drawTrendLineChart(byId("trend-zone-chart"), ZONES.map((zone, index) => ({
-      color: TREND_COLORS[index],
-      width: 1.6,
-      points: true,
-      breakGroups: true,
-      data: trend.batches.map((item) => ({
-        x: item.date,
-        y: item.zones[index],
-        group: trendGroup(item.lot)
-      }))
-    })).filter((_, index) => byId("trend-result").querySelector(`[data-trend-zone="${ZONES[index]}"]`)?.checked));
+    drawTrendLineChart(byId("trend-zone-chart"), trendPlotSeries(trend, "zone"));
     drawTrendBiasChart(byId("trend-bias-chart"), trend.zoneBias);
   }
 }
 
-function drawTrendLineChart(canvas, series) {
+function drawTrendLineChart(canvas, series, dimensions, viewRange = state.lastTrend?.viewRange) {
   if (!canvas) return;
   const finitePoints = series.flatMap((item) => item.data).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
-  const { ctx, width, height, colors } = setupCanvas(canvas);
+  const { ctx, width, height, colors } = setupCanvas(canvas, dimensions);
   if (!finitePoints.length) {
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = colors.muted;
@@ -7039,7 +7095,7 @@ function drawTrendLineChart(canvas, series) {
   pad.left = Math.max(pad.left, ...yExtent.ticks.map(value => ctx.measureText(formatInteger(value)).width + 12));
   const plotWidth = width - pad.left - pad.right;
   const plotHeight = height - pad.top - pad.bottom;
-  const xExtent = state.lastTrend?.viewRange || trendExtent(finitePoints.map((point) => point.x), 86400000);
+  const xExtent = viewRange || trendExtent(finitePoints.map((point) => point.x), 86400000);
   const xScale = (value) => pad.left + (value - xExtent.min) / (xExtent.max - xExtent.min) * plotWidth;
   const yScale = (value) => pad.top + plotHeight - (value - yExtent.min) / (yExtent.max - yExtent.min) * plotHeight;
   ctx.clearRect(0, 0, width, height);
