@@ -114,6 +114,14 @@
 .assessment-plot-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; margin-bottom:6px; }
 .assessment-plot-toolbar h3 { min-width:0; margin:0; font-size:15px; overflow-wrap:anywhere; }
 .assessment-plot-toolbar .command { flex:0 0 auto; width:auto; min-width:0; min-height:30px; margin-left:auto; padding:4px 10px; font-size:12px; line-height:1.2; white-space:nowrap; }
+.assessment-plot-pane .assessment-plot-toolbar { flex-wrap:wrap; gap:4px 10px; }
+.assessment-plot-actions { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
+.assessment-plot-actions .command { margin:0; }
+.assessment-plot-data { margin-top:8px; }
+.assessment-plot-data .command { width:auto; min-height:30px; padding:4px 10px; font-size:12px; }
+.assessment-plot-data table { width:max-content; min-width:100%; }
+.assessment-plot-data th, .assessment-plot-data td { white-space:nowrap; padding:4px 8px; font-variant-numeric:tabular-nums; }
+.assessment-plot-data textarea { width:100%; font-family:monospace; }
 .assessment-mr-filter { display:grid; grid-template-columns:auto minmax(90px,180px); align-items:center; justify-content:start; gap:8px; margin:0 0 2px; color:var(--blue-dark); font-size:12px; font-weight:700; }
 .assessment-mr-filter input { min-height:30px; padding:4px 7px; font-size:12px; }
 .assessment-mr-status { min-height:17px; margin:0 0 7px; font-size:11px; }

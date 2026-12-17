@@ -4954,7 +4954,7 @@ function updateSecondaryAssessment(parameter) {
   buildSecondaryAssessment();
   byId("assessment-plot-grid").classList.toggle("has-secondary", Boolean(parameter));
   byId("assessment-secondary-pane").hidden = !parameter;
-  byId("assessment-secondary-title").textContent = parameter;
+  byId("assessment-secondary-title").textContent = parameter ? `${parameter} · Lot ${current.lot}` : "";
   const lotSelect=byId('assessment-secondary-lot');if(lotSelect)lotSelect.value='';
   const settingsLotSelect=byId('assessment-compare-lot');if(settingsLotSelect)settingsLotSelect.value='';
   if (current.mode === "manual") {
@@ -5017,10 +5017,97 @@ function assessmentRangeControls(plot, range) {
   </div>`;
 }
 
+function assessmentPlotActions(secondary = false) {
+  const plot = secondary ? "secondary" : "primary";
+  const exportId = secondary ? "export-assessment-secondary-png" : "export-assessment-png";
+  return `<div class="assessment-plot-actions">
+    <button id="assessment-${plot}-show-data" class="command" type="button" aria-expanded="false" aria-controls="assessment-${plot}-plot-data" disabled>Show table</button>
+    <button id="${exportId}" class="command" type="button" disabled>Export PNG</button>
+  </div>`;
+}
+
+function assessmentPlotDataPanel(plot) {
+  return `<div id="assessment-${plot}-plot-data" class="assessment-plot-data" hidden>
+    <button id="assessment-${plot}-copy-data" class="command" type="button" disabled>Copy to Excel</button>
+    <p id="assessment-${plot}-copy-status" class="result-note" role="status"></p>
+    <div id="assessment-${plot}-data-table" class="table-wrap" data-fold-managed="true"></div>
+    <textarea id="assessment-${plot}-copy-fallback" aria-label="Tab-separated plot data" rows="5" readonly hidden></textarea>
+  </div>`;
+}
+
+function assessmentPlotIdentity(current, secondary) {
+  return {
+    lot: secondary ? current.secondaryLot || current.lot : current.lot,
+    parameter: secondary ? current.secondaryParameter || current.parameter : current.parameter
+  };
+}
+
+function assessmentPlotDataRows(view, indexes, lot) {
+  return [
+    ["Lot", "MR N", ...view.columns.map(column => column.header)],
+    ...indexes.map(index => {
+      const row = view.grid[index];
+      return [lot, row.batch, ...row.values];
+    })
+  ];
+}
+
+function formatAssessmentPlotData(value, decimalSeparator) {
+  if (typeof value !== "number") return String(value ?? "");
+  return Number.isFinite(value) ? String(value).replace(".", decimalSeparator) : "";
+}
+
+function updateAssessmentPlotData(plot, view, indexes, lot) {
+  const panel = byId(`assessment-${plot}-plot-data`);
+  if (!panel) return;
+  const hasData = Boolean(view && indexes.length);
+  const toggle = byId(`assessment-${plot}-show-data`);
+  const copy = byId(`assessment-${plot}-copy-data`);
+  const host = byId(`assessment-${plot}-data-table`);
+  const status = byId(`assessment-${plot}-copy-status`);
+  const fallback = byId(`assessment-${plot}-copy-fallback`);
+  toggle.disabled = copy.disabled = !hasData;
+  status.textContent = "";
+  fallback.hidden = true;
+  fallback.value = "";
+  if (panel.hidden) {
+    host.replaceChildren();
+    copy.onclick = null;
+    return;
+  }
+  if (!hasData) {
+    host.innerHTML = '<p class="empty-state">No matching MRs.</p>';
+    copy.onclick = null;
+    return;
+  }
+  const [headers, ...rows] = assessmentPlotDataRows(view, indexes, lot);
+  const decimal = new Intl.NumberFormat().formatToParts(1.1).find(part => part.type === "decimal")?.value || ".";
+  const display = value => formatAssessmentPlotData(value, decimal);
+  host.innerHTML = `<table><thead><tr>${headers.map(value => `<th scope="col">${escapeHtml(value)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${escapeHtml(display(value))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  copy.onclick = async () => {
+    const tsv = [headers, ...rows].map(row => row.map(value => {
+      const field = display(value).replace(/[\t\r\n]+/g, " ");
+      return typeof value === "string" && /^\s*[=+@-]/.test(field) ? `'${field}` : field;
+    }).join("\t")).join("\r\n");
+    try {
+      await navigator.clipboard.writeText(tsv);
+      status.textContent = `Copied ${formatInteger(rows.length)} MR rows. Paste into Excel.`;
+    } catch {
+      fallback.value = tsv;
+      fallback.hidden = false;
+      fallback.focus();
+      fallback.select();
+      status.textContent = "Copy the selected data, then paste into Excel.";
+    }
+  };
+}
+
 function renderAssessmentResult() {
   const result = state.lastAssessment;
   if (!result) return;
   const { assessment } = result;
+  const secondary = assessmentPlotIdentity(result, true);
   const equalLotMode = assessment.referenceMode === "equal-lots";
   const batchZoneMode = assessment.referenceGranularity === "batch-zone";
   const appliedReferenceTable = batchZoneMode
@@ -5046,20 +5133,22 @@ function renderAssessmentResult() {
     <div class="assessment-shared-control"><label><input id="assessment-shared-highlight" type="checkbox" ${result.sharedHighlightOnly ? "checked" : ""} ${result.secondaryAssessment ? "" : "disabled"} aria-describedby="assessment-shared-status">Highlight only matching MR × Zone cells in both parameter ranges</label><span id="assessment-shared-status" role="status"></span></div>
     <div id="assessment-plot-grid" class="assessment-plot-grid ${result.secondaryParameter || result.secondaryLot ? "has-secondary" : ""}">
       <section class="assessment-plot-pane" aria-label="Primary parameter plot">
-        <div class="assessment-plot-toolbar"><h3>${escapeHtml(result.parameter)}</h3><button id="export-assessment-png" class="command" type="button">Export PNG</button></div>
+        <div class="assessment-plot-toolbar"><h3>${escapeHtml(`${result.parameter} · Lot ${result.lot}`)}</h3>${assessmentPlotActions()}</div>
         <label class="assessment-mr-filter">MR N<input id="assessment-batch-filter" type="search" autocomplete="off" placeholder="All primary MRs" value="${escapeHtml(state.assessmentBatchQuery)}" aria-describedby="assessment-batch-status"></label>
         <p id="assessment-batch-status" class="result-note assessment-mr-status" role="status"></p>
         ${result.mode === "manual" ? `<div class="assessment-primary-manual"><span>Manual Mu: ${formatCell(result.options.manualMu)}</span><span>Manual Sigma: ${formatCell(result.options.manualSigma)}</span></div>` : ""}
         ${assessmentRangeControls("primary", result.highlightRanges.primary)}
         <div id="assessment-batch-table" class="table-wrap"></div>
+        ${assessmentPlotDataPanel("primary")}
       </section>
       <section id="assessment-secondary-pane" class="assessment-plot-pane" aria-label="Second comparison plot" ${result.secondaryParameter || result.secondaryLot ? "" : "hidden"}>
-        <div class="assessment-plot-toolbar"><h3 id="assessment-secondary-title">${escapeHtml(result.secondaryLot?`${result.parameter} · Lot ${result.secondaryLot}`:result.secondaryParameter)}</h3><button id="export-assessment-secondary-png" class="command" type="button" ${result.secondaryAssessment ? "" : "disabled"}>Export PNG</button></div>
+        <div class="assessment-plot-toolbar"><h3 id="assessment-secondary-title">${escapeHtml(result.secondaryLot || result.secondaryParameter ? `${secondary.parameter} · Lot ${secondary.lot}` : "")}</h3>${assessmentPlotActions(true)}</div>
         <label class="assessment-mr-filter">MR N<input id="assessment-secondary-batch-filter" type="search" autocomplete="off" placeholder="All comparison MRs" value="${escapeHtml(state.assessmentSecondaryBatchQuery)}" aria-describedby="assessment-secondary-batch-status"></label>
         <p id="assessment-secondary-batch-status" class="result-note assessment-mr-status" role="status"></p>
         ${result.mode === "manual" ? `<div class="assessment-secondary-manual" ${result.secondaryParameter?'':'hidden'}><label>Manual Mu<input id="assessment-secondary-manual-mu" class="assessment-secondary-manual-input" data-field="mu" type="number" step="any" value="${escapeHtml(result.secondaryManual.mu)}"></label><label>Manual Sigma<input id="assessment-secondary-manual-sigma" class="assessment-secondary-manual-input" data-field="sigma" type="number" step="any" value="${escapeHtml(result.secondaryManual.sigma)}"></label></div>` : ""}
         ${assessmentRangeControls("secondary", result.highlightRanges.secondary)}
         <div id="assessment-secondary-table" class="table-wrap"></div>
+        ${assessmentPlotDataPanel("secondary")}
       </section>
     </div>
     ${appliedReferenceTable}
@@ -5074,32 +5163,46 @@ function renderAssessmentResult() {
   });
   byId('export-assessment-png').addEventListener('click',()=>runAction(() => exportAssessmentPng(false)));
   byId('export-assessment-secondary-png').addEventListener('click',()=>runAction(() => exportAssessmentPng(true)));
+  for (const plot of ["primary", "secondary"]) {
+    const toggle = byId(`assessment-${plot}-show-data`);
+    const panel = byId(`assessment-${plot}-plot-data`);
+    toggle.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      toggle.textContent = panel.hidden ? "Show table" : "Hide table";
+      toggle.setAttribute("aria-expanded", String(!panel.hidden));
+      renderAssessmentBatchTables();
+    });
+  }
   renderAssessmentBatchTables();
 }
 
 async function exportAssessmentPng(secondary = false) {
   const table=byId(secondary ? 'assessment-secondary-table' : 'assessment-batch-table')?.querySelector('table');
   const current=state.lastAssessment;
-  const parameter=secondary ? current?.secondaryParameter || current?.parameter : current?.parameter;
-  const lot=secondary && current?.secondaryLot ? current.secondaryLot : current?.lot;
   const filterId=secondary?'assessment-secondary-batch-filter':'assessment-batch-filter';
   const statusId=secondary?'assessment-secondary-batch-status':'assessment-batch-status';
   if(!current || !table || byId(filterId)?.getAttribute('aria-invalid')==='true') throw new Error('Run an assessment and select valid MR rows before exporting.');
+  const {lot, parameter} = assessmentPlotIdentity(current, secondary);
+  const lotTitle = `Lot ${lot}`;
   const rows=[...table.rows].map(row=>[...row.cells]);
   const legendLines=assessmentPngRangeLegend(current,secondary);
   const canvas=document.createElement('canvas'), measure=canvas.getContext('2d');
   measure.font='600 13px sans-serif';
   const widths=rows[0].map((_,c)=>Math.max(64,...rows.map(row=>measure.measureText(row[c]?.textContent.trim() || '').width+22)));
-  const width=widths.reduce((a,b)=>a+b,0)+32, rowHeight=27, top=114+(legendLines.length-1)*18, height=top+rows.length*rowHeight+18;
+  measure.font = 'bold 18px sans-serif';
+  const width = Math.max(widths.reduce((total, cellWidth) => total + cellWidth, 0), Math.ceil(measure.measureText(lotTitle).width), 290) + 32;
+  const rowHeight = 27, top = 137 + (legendLines.length - 1) * 18, height = top + rows.length * rowHeight + 18;
   if(width>16000 || height>16000 || width*height>24000000) throw new Error('This table is too large for one PNG. Select fewer MRs or a single parameter.');
   const scale=Math.min(2,Math.sqrt(24000000/(width*height)));
   canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
   const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
   ctx.fillStyle='#172231';ctx.font='bold 17px sans-serif';ctx.fillText(current.zoneDisplayMode==='paired'?'MR × Paired Zone averages':'MR × Parameter × Zone',16,26);
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText(lotTitle, 16, 51);
   ctx.font='13px sans-serif';
-  ctx.fillText(`Lot: ${lot} | Parameter: ${parameter} | Source: ${state.source}`,16,48,width-32);
-  ctx.fillText(`Reference: ${current.mode} | Matching: ${current.granularity} | ${byId(statusId).textContent}`,16,68,width-32);
-  legendLines.forEach((line,index)=>ctx.fillText(line,16,90+index*18,width-32));
+  ctx.fillText(`Parameter: ${parameter} | Source: ${state.source}`,16,73,width-32);
+  ctx.fillText(`Reference: ${current.mode} | Matching: ${current.granularity} | ${byId(statusId).textContent}`,16,93,width-32);
+  legendLines.forEach((line,index)=>ctx.fillText(line,16,113+index*18,width-32));
   rows.forEach((row,r)=>{let x=16;row.forEach((cell,c)=>{
     const style=getComputedStyle(cell), y=top+r*rowHeight, cellX=x, cellWidth=widths[c];
     const background=style.backgroundColor;
@@ -5186,6 +5289,8 @@ function renderAssessmentBatchTables() {
     : indexes.length
     ? renderAssessmentPlotTable(primaryView, indexes, primaryRange.range, sharedMode ? shared.primary : null)
     : '<p class="empty-state">No matching MRs.</p>';
+  byId("export-assessment-png").disabled = !indexes.length || Boolean(primaryError);
+  updateAssessmentPlotData("primary", primaryView, indexes, current.lot);
   const secondaryTable = byId("assessment-secondary-table");
   if (secondaryTable) {
     byId("assessment-range-secondary-status").textContent = secondaryRange.error || (second && secondaryRange.range
@@ -5196,7 +5301,9 @@ function renderAssessmentBatchTables() {
         : secondaryFilterError ? `<p class="empty-state">${escapeHtml(secondaryFilterError)}</p>`
           : secondaryIndexes.length ? renderAssessmentPlotTable(secondaryView, secondaryIndexes, secondaryRange.range, sharedMode ? shared.secondary : null)
           : '<p class="empty-state">No matching MRs.</p>';
-    byId("export-assessment-secondary-png").disabled = !secondaryIndexes.length || Boolean(secondaryFilterError);
+    const usableIndexes = current.secondaryError || secondaryFilterError ? [] : secondaryIndexes;
+    byId("export-assessment-secondary-png").disabled = !usableIndexes.length;
+    updateAssessmentPlotData("secondary", secondaryView, usableIndexes, assessmentPlotIdentity(current, true).lot);
   }
   const referenceTable = byId("assessment-result").querySelector(".applied-reference-wrap");
   if (referenceTable) {
