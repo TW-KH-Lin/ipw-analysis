@@ -23,7 +23,6 @@ const paths = {
   books:"M3 4h5v16H3zm5 0h4v16H8zm6 1 4-1 4 15-4 1z",
   filters:"M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6h4V4zM13 14v6h4v-6z",
   lock:"M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
-  folder:"M3 17V5h7l2 3h8v3M3 20l3-9h16l-3 9z",
   expand:"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
   search:"M10 3a7 7 0 1 0 .1 0M15 15l6 6"
 };
@@ -154,7 +153,7 @@ function bindNavigation() {
     }
     $("category").textContent = Object.keys(groups).find(key=>groups[key].includes(id));
     heading.textContent = $("crumb").textContent = tools[id][0];
-    document.title = tools[id][0]+" · IPW Analysis v183.1";
+    document.title = tools[id][0]+" · IPW Analysis v183.2";
     $("hint").textContent = body.classList.contains("is-empty") && id !== "data"
       ? "Add a workbook to get started. "+tools[id][1] : tools[id][1];
     redraw();
