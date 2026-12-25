@@ -1,0 +1,189 @@
+// Coordinates and styling live here so the editor, applied plot and PNG use the same scales.
+const day = 86400000;
+const number = value => String(+value.toPrecision(6));
+const date = value => new Date(value).toISOString().slice(0,10);
+export const inputValue = (value, axis) => axis.date ? date(value) : String(+value.toPrecision(12));
+
+export function bounds(axis, style={}) {
+  const values = ["min","max"].map(key => {
+    const raw = style[key];
+    if (raw == null || raw === "") return axis[key];
+    return axis.date ? Date.parse(raw)+(key==="max" ? day-1 : 0) : Number(raw);
+  });
+  const [min,max] = values;
+  if (!values.every(Number.isFinite) || !(max>min) || !Number.isFinite(max-min))
+    throw new Error("Enter a minimum below the maximum for "+axis.name+".");
+  return {min,max};
+}
+
+function ticks(axis,range,n) {
+  const {min,max} = range;
+  if (axis.cats) return axis.cats.map((label,i)=>[i+1,label]).filter(([x])=>x>=min && x<=max);
+  if (axis.date) {
+    const days=Math.floor((max-min)/day);
+    return Array.from({length:Math.min(n,days)+1},(_,i)=>{
+      const x=min+Math.round(days*i/Math.max(1,Math.min(n,days)))*day;
+      return [x,date(x)];
+    });
+  }
+  const step = (max-min)/n;
+  const count = axis.integer && Number.isInteger(min) && Number.isInteger(max)
+    ? [n,n-1,n+1,n-2,2,1].find(i=>i>0 && (max-min)%i===0) : n;
+  const digits=Math.max(0,Math.min(12,1-Math.floor(Math.log10(step))));
+  return Array.from({length:count+1},(_,i)=>{
+    const x=i===count ? max : min+(max-min)*i/count;
+    return [x, Math.abs(x)<1e-6 && x!==0 || Math.abs(x)>1e6 ? number(x) : String(+x.toFixed(digits))];
+  });
+}
+const dash = {solid:[],dashed:[8,5],dotted:[2,4],"dash-dot":[9,4,2,4]};
+const ink="#152330";
+
+export function render(canvas, model, style={}, size) {
+  const width = size?.width || Math.max(270,Math.round(canvas.getBoundingClientRect().width));
+  const height = size?.height || Math.max(300,Math.round(canvas.getBoundingClientRect().height));
+  const ratio = size?.ratio ?? Math.max(1,Math.min(2,window.devicePixelRatio || 1));
+  const axes = Object.fromEntries(Object.entries(model.axes).map(([k,a])=>{
+    const edit = style.axes?.[k];
+    return [k,{...a,...bounds(a,edit),label:edit?.label??a.label}];
+  }));
+  const shown = model.traces.map(t=>({...t,...style.traces?.[t.id]})).filter(t=>t.visible!==false);
+  if(!shown.length) throw new Error("Select at least one trace.");
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  const c=canvas.getContext("2d");
+  c.scale(ratio,ratio);
+  c.fillStyle="white";c.fillRect(0,0,width,height);
+  const small=width<500, fs=small?11:width>900?15:13;
+  const text=(s,x,y,align="left",font=fs,bold=false,max=width-16,color=ink)=>{
+    c.font=(bold?"600 ":"")+font+"px Arial, sans-serif";c.textAlign=align;
+    c.fillStyle=color;c.fillText(s,x,y,Math.max(1,max));
+  };
+  let top=6;
+  if(style.title??model.title) {
+    top+=fs+5;text(style.title??model.title,width/2,top,"center",fs+3,true);top+=5;
+  }
+  const visibleGroups=model.groups?.filter(g=>shown.some(t=>t.group===g.id))||[];
+  const notes=model.overlay&&!style.stats?[]:[...(model.notesFor?.(shown)||model.notes||[]), ...visibleGroups.flatMap(g=>g.notes)];
+  if(small) {
+    for(let i=0;i<notes.length;i++)notes[i]=notes[i].replaceAll("Comparison ","B").replaceAll("Primary","A")
+      .replace(/ · [^·]+\.xls[xmb]? · /i," · ").replaceAll("Fitted overlap","Overlap");
+  }
+  for(const note of notes) {
+    top+=fs+4;text(note,width/2,top,"center",fs-1,false,width-14,"#37495d");
+  }
+  if(style.legend!==false && model.overlay && !style.fullLegend){
+    // One key per visible dataset. The trace controls already identify the individual series.
+    const count=visibleGroups.length;
+    const slot=Math.min((width-8)/count,Math.max(164,width*.25));
+    visibleGroups.forEach((g,i)=>{
+      const items=shown.filter(t=>t.group===g.id);
+      const label=style.labels?.[g.id]??g.short;
+      const key=items.find(t=>t.role==="fit")||items[0];
+      const x=(width-slot*count)/2+i*slot+3;
+      const swatch=small?12:24;
+      const palette=[...new Set([key.color,...items.map(t=>t.color)])];
+      palette.forEach((color,j)=>line(x+j*swatch/palette.length,top+fs-4,x+(j+1)*swatch/palette.length,top+fs-4,color,4));
+      text(label,x+swatch+6,top+fs,"left",fs,true,slot-swatch-12);
+    });
+    top+=fs+5;
+  } else if(style.legend!==false) {
+    const labels=shown.filter(t=>t.label);
+    const cols=Math.max(1,Math.min(labels.length,Math.floor((width-10)/(small?122:158))));
+    const rows=Math.ceil(labels.length/cols);
+    const slot=(width-12)/cols;
+    labels.forEach((t,i)=>{
+      const x=8+(i%cols)*slot,y=top+fs+3+Math.floor(i/cols)*(fs+6);
+      c.fillStyle=c.strokeStyle=t.color;c.lineWidth=t.width||2.5;
+      if(t.kind==="bar") c.fillRect(x,y-9,15,9);
+      else if(t.kind==="points"){c.beginPath();c.arc(x+8,y-4,3,0,Math.PI*2);c.fill();}
+      else {c.setLineDash(dash[t.pattern]||[]);c.beginPath();c.moveTo(x,y-4);c.lineTo(x+17,y-4);c.stroke();c.setLineDash([]);}
+      text(t.label,x+22,y,"left",fs-1,false,slot-28);
+    });
+    top+=rows*(fs+6)+4;
+  }
+  top+=axes.x2?2*fs+28:12;
+  const left=small?54:78,right=width-(axes.x.date?42:small?20:34),bottom=height-(small?48:58);
+  const w=right-left,h=bottom-top;
+  if(h<120) return render(canvas,model,style,{width,height:height+140,ratio});
+  const X=(x,a=axes.x)=>left+(x-a.min)/(a.max-a.min)*w;
+  const Y=y=>bottom-(y-axes.y.min)/(axes.y.max-axes.y.min)*h;
+  function line(x,y,u,v,color=ink,lw=1){
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=lw;c.stroke();
+  };
+  for (const [value,label] of ticks(axes.y,axes.y,Math.min(6,Math.max(3,Math.floor(h/48))))) {
+    const y=Y(value);
+    if(style.grid!==false)line(left,y,right,y,"#dbe1e6");
+    line(left-5,y,left,y);text(label,left-8,y+fs*.35,"right",fs,true,left-28);
+  }
+  for(const side of ["x","x2"]) {
+    const a=axes[side];if(!a)continue;
+    const second=side==="x2", y=second?top:bottom, dir=second?-1:1;
+    const count=Math.max(1,Math.min(7,Math.floor(w/(a.date?108:small?52:78))));
+    for(const [value,label] of ticks(a,a,count)){
+      const x=X(value,a);
+      if(!second && style.grid!==false && !a.cats)line(x,top,x,bottom,"#e8edf1");
+      line(x,y,x,y+dir*5);text(label,x,second?y-9:y+fs+8,"center",fs,true,a.date?86:small?38:64);
+    }
+    text(a.label,left+w/2,second?y-2*fs-5:height-9,"center",fs+2,true,w);
+  }
+  c.save();c.translate(fs+2,top+h/2);c.rotate(-Math.PI/2);
+  text(axes.y.label,0,0,"center",fs+2,true,h);c.restore();
+  c.save();c.beginPath();c.rect(left,top,w,h);c.clip();
+  const bars=shown.filter(t=>t.grouped);
+  for(const t of shown) {
+    const a=axes[t.axis||"x"], x=v=>X(v,a);
+    c.save();c.lineWidth=t.width||2.3;c.lineJoin=c.lineCap="round";
+    c.strokeStyle=c.fillStyle=t.color;c.setLineDash(dash[t.pattern]||[]);
+    c.globalAlpha=t.opacity??1;
+    const dot=(px,py,r)=>{c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fill();};
+    if(t.kind==="bar"){
+      const span=.74/(t.grouped?bars.length:1);
+      const shift=t.grouped?-.37+span*(.5+bars.indexOf(t)):0;
+      for(const p of t.data){
+        if(!Number.isFinite(p.y))continue;
+        const x1=x(p.lo??(p.x+shift-span/2)),x2=x(p.hi??(p.x+shift+span/2));
+        c.fillRect(x1+.35,Y(p.y),Math.max(.4,x2-x1-.7),Y(0)-Y(p.y));
+        if(Number.isFinite(p.sd)) errorBar(c,x(p.x+shift),Y(p.y-p.sd),Y(p.y+p.sd));
+        if(t.values)text(p.y.toFixed(2),x(p.x),Y(p.y)-5,"center",fs-1,true,Math.max(10,x2-x1),ink);
+        c.fillStyle=t.color;
+      }
+    } else if(t.kind==="error"){
+      for(const p of t.data) if(Number.isFinite(p.low)&&Number.isFinite(p.high))errorBar(c,x(p.x),Y(p.low),Y(p.high));
+    } else if(t.kind==="points"){
+      for(const p of t.data)if(Number.isFinite(p.x)&&Number.isFinite(p.y))dot(x(p.x),Y(p.y),t.width||2.5);
+    } else if(t.kind==="vertical"){
+      for(const v of t.data)if(Number.isFinite(v)){c.beginPath();c.moveTo(x(v),top);c.lineTo(x(v),bottom);c.stroke();}
+    } else {
+      c.beginPath();let prev;
+      function point(p) {
+        if(!Number.isFinite(p.x)||!Number.isFinite(p.y)){prev=null;return;}
+        if(!prev||prev.group!==p.group)c.moveTo(x(p.x),Y(p.y));else c.lineTo(x(p.x),Y(p.y));
+        prev=p;
+      }
+      if(t.fn){
+        const n=t.straight?1:Math.max(1400,Math.ceil(w*2));
+        const xs=Array.from({length:n+1},(_,i)=>a.min+(a.max-a.min)*i/n);
+        // Keep narrow fitted components visible even when sigma is below a screen pixel.
+        for(const peak of t.peaks||[]){
+          if(peak.sigma>0 && peak.sigma<12*(a.max-a.min)/n){
+            for(let j=-80;j<=80;j++){
+              const v=peak.mean+j*peak.sigma/16;
+              if(v>a.min && v<a.max)xs.push(v);
+            }
+          }
+        }
+        if(xs.length>n+1)xs.sort((a,b)=>a-b);
+        for(const v of xs)point({x:v,y:t.fn(v)});
+      } else t.data.forEach(point);
+      c.stroke();
+      if(t.markers)for(const p of t.data) if(Number.isFinite(p.x)&&Number.isFinite(p.y))dot(x(p.x),Y(p.y),2.1);
+    }
+    c.restore();
+  }
+  c.restore();c.lineWidth=1.5;c.strokeStyle=ink;c.strokeRect(left,top,w,h);
+}
+
+function errorBar(ctx,x,y1,y2){
+  ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);
+  for(const y of [y1,y2]){ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);}
+  ctx.stroke();
+}
