@@ -493,6 +493,7 @@ function bindEvents() {
   byId("gaussian-parameter").addEventListener("change", () => {
     invalidateGaussian();
     syncGaussianComparisonParameter();
+    syncGaussianLotChoices();
     syncGaussianMethod();
     syncGaussianZoneChoices();
   });
@@ -722,17 +723,16 @@ function applyCombinedControlState() {
   syncZoneProfileLots();
 }
 function syncGaussianSourceChoices() {
-  const host=byId('gaussian-source-controls');if(!host)return;
-  host.hidden=!combinedContext.active;
+  byId('gaussian-lot-row').classList.toggle('combined',combinedContext.active);
   const primary=byId('gaussian-source'),secondary=byId('gaussian-compare-source'),tertiary=byId('gaussian-compare2-source');
   if(!combinedContext.active){fillSelect(primary,["all"],"all");fillSelect(secondary,[""],"");fillSelect(tertiary,[""],"");syncGaussianWorksheetChoices();return;}
   const choices=[['all','Combined selected workbooks'],...combinedContext.selectedIds.map(id=>{const entry=workbookLibrary.get(id);return [id,`Workbook · ${entry?.file.name || id} · ${entry?.index?.source || ''}`];})];
   const prior=choices.some(([value])=>value===primary.value)?primary.value:'all';
   primary.replaceChildren(...choices.map(([value,label])=>new Option(label,value)));primary.value=prior;
-  const compareChoices=[['','No separate dataset'],...choices.filter(([value])=>value!==primary.value)];
+  const compareChoices=[['','Use primary'],...choices.filter(([value])=>value!==primary.value)];
   const comparePrior=compareChoices.some(([value])=>value===secondary.value)?secondary.value:'';
   secondary.replaceChildren(...compareChoices.map(([value,label])=>new Option(label,value)));secondary.value=comparePrior;
-  const compare2Choices=[['','Same as primary'],...choices.filter(([value])=>value!==primary.value&&value!==secondary.value)];
+  const compare2Choices=[['','Use primary'],...choices.filter(([value])=>value!==primary.value&&value!==secondary.value)];
   const compare2Prior=compare2Choices.some(([value])=>value===tertiary.value)?tertiary.value:'';
   tertiary.replaceChildren(...compare2Choices.map(([value,label])=>new Option(label,value)));tertiary.value=compare2Prior;
   syncGaussianWorksheetChoices();
@@ -3076,7 +3076,6 @@ function syncGaussianLotChoices() {
   fillSelect(byId('gaussian-compare-lot'),comparisonLots,selectedComparison);
   byId('gaussian-compare-lot-field').hidden=!comparisonSingle;
   byId('gaussian-compare-lot').disabled=!comparisonSingle || !comparisonLots.length;
-  byId('gaussian-compare2-row').hidden = false;
   const comparison2Scope=byId('gaussian-compare2-data-scope').value,comparison2Single=comparison2Scope==='single';
   const comparison2Source=byId('gaussian-compare2-source')?.value||'';
   const thirdSource=comparison2Source||primarySource;
@@ -6482,12 +6481,11 @@ function syncGaussianMethod() {
 }
 
 function syncGaussianWorksheetChoices() {
-  const row=byId('gaussian-worksheet-row'),primarySelect=byId('gaussian-worksheet'),comparisonSelect=byId('gaussian-compare-worksheet');
-  if(!row||!primarySelect||!comparisonSelect)return;
-  row.hidden=combinedContext.active;
+  const primarySelect=byId('gaussian-worksheet'),comparisonSelect=byId('gaussian-compare-worksheet');
+  if(!primarySelect||!comparisonSelect)return;
   if(combinedContext.active){
     fillSelect(primarySelect,[state.source],state.source);
-    fillSelect(comparisonSelect,[''],'',value=>value||'Same as primary');
+    fillSelect(comparisonSelect,[''],'',value=>value||'Use primary');
     primarySelect.disabled=true;comparisonSelect.disabled=true;
   } else {
     const names=gaussianWorksheetNames().filter(name=>{
@@ -6497,7 +6495,7 @@ function syncGaussianWorksheetChoices() {
     fillSelect(primarySelect,names,primaryValue);
     const comparisonChoices=['',...names];
     const comparisonValue=comparisonChoices.includes(comparisonSelect.value)?comparisonSelect.value:'';
-    fillSelect(comparisonSelect,comparisonChoices,comparisonValue,value=>value||'Same as primary');
+    fillSelect(comparisonSelect,comparisonChoices,comparisonValue,value=>value||'Use primary');
     primarySelect.disabled=!names.length;comparisonSelect.disabled=!names.length;
   }
   const primaryWorksheet=primarySelect.value||state.source;
@@ -6517,13 +6515,15 @@ function syncGaussianComparisonParameter() {
   const comparisonWorksheet=byId('gaussian-compare-worksheet')?.value||primaryWorksheet;
   const parameters=getRegionalParameters(gaussianDatasetForWorksheet(comparisonWorksheet).headers);
   const choices=['',...parameters.filter(parameter=>parameter!==primary)];
-  fillSelect(select,choices,choices.includes(previous)?previous:'',value=>value||'Same as primary');
+  fillSelect(select,choices,choices.includes(previous)?previous:'',value=>value||'Use primary');
   select.disabled=!parameters.length;
   const distinct=Boolean(select.value);
-  ['bin-width','start','end'].forEach(name=>{
-    byId(`gaussian-compare-${name}-field`).hidden=!distinct;
-    byId(`gaussian-compare-${name}`).disabled=!distinct;
-  });
+  byId('shared-sheet').textContent=primaryWorksheet||'Use primary';
+  byId('shared-parameter').textContent=primary||'Use primary';
+  byId('bin-name').textContent=distinct?primary:'Histogram';
+  byId('compare-bin-name').textContent=select.value;
+  byId('comparison-bins').hidden=!distinct;
+  for(const name of ['bin-width','start','end'])byId('gaussian-compare-'+name).disabled=!distinct;
 }
 
 function syncGaussianZoneChoices() {

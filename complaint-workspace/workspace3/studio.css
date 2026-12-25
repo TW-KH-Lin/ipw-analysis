@@ -32,7 +32,7 @@ svg:not(.art) {display:block;flex:none;width:18px;height:18px}
   position:fixed;inset:0 auto 0 0;width:var(--rail);background:var(--nav);color:white;
   display:flex;flex-direction:column;z-index:30;padding:env(safe-area-inset-top) 13px max(10px,env(safe-area-inset-bottom));
 }
-.brand {display:flex;align-items:center;gap:10px;height:var(--bar);flex:none;font-size:17px;font-weight:720;letter-spacing:-.4px;padding:0 7px}
+.brand {display:flex;align-items:center;gap:8px;white-space:nowrap;height:var(--bar);flex:none;font-size:16px;font-weight:720;letter-spacing:-.4px;padding:0 7px}
 .brand svg:first-child {width:31px;height:31px}
 .brand small {font-size:10px;letter-spacing:.3px;color:#99c4ce;border:1px solid #345567;border-radius:4px;padding:1px 5px}
 #tools {overflow:auto;scrollbar-width:thin;scrollbar-color:#456274 transparent;flex:1;padding:10px 0}
@@ -252,8 +252,6 @@ input:not([type=file]):disabled,select:disabled {opacity:.7;background:#f2f5f6}
   .workbook-library-main label {grid-template-columns:1fr}
   .form-grid,.summary-mean-controls,.gaussian-settings-row,.gaussian-settings-row.fit-method {grid-template-columns:minmax(0,1fr);gap:10px}
   .form-grid :is(select,input:not([type=checkbox])),.source-strip select,.section-heading label select,.summary-mean-controls input {font-size:16px}
-  .gaussian-settings-row:has(#gaussian-parameter),.gaussian-settings-row:has(#gaussian-compare-parameter) {grid-template-columns:repeat(3,minmax(0,1fr))}
-  .gaussian-settings-row:has(#gaussian-parameter) label:first-child,.gaussian-settings-row:has(#gaussian-compare-parameter) label:first-child {grid-column:1/-1}
   .panel > details > summary {padding:11px 12px;font-size:14px}
   .panel > details > .foldable-section-body,.panel > .analysis-drawer > .analysis-drawer-body,.panel > .foldable-result > .result-block {padding:12px}
   .panel > .foldable-result > .result-block {padding:10px}
@@ -378,22 +376,55 @@ button[data-edit-plot] {color:#065e59;border-color:#94c4c0;background:#effaf8}
   .trace-presets strong,.trace-line strong {flex-basis:100%}
   #gaussian-overlay-chart {height:490px}
 }
-.gaussian-settings-row.scope-choices {grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
-.scope-slot {min-width:0;display:grid;gap:8px;border-top:3px solid #195f98;padding-top:7px}
-.scope-slot:nth-child(2){border-color:#ce591e}
-.scope-slot:nth-child(3){border-color:#61b780}
-.scope-slot small {color:var(--muted);font-size:11px;font-weight:400}
 @media(min-width:1051px){
   .gaussian-axis-pair-grid:has(#gaussian-comparison2-view-start),
   .gaussian-mixture-grid:has(> :nth-child(3)),.gaussian-mixture-batch-grid:has(> :nth-child(3)),
   .gaussian-sigma-grid:has(> :nth-child(3)),#gaussian-mixture-row:has(#gaussian-compare2-initial-means-field:not([hidden])) {grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:700px){
-  .gaussian-settings-row.scope-choices {grid-template-columns:minmax(0,1fr)}
-  .scope-slot:has(> label:nth-child(2):not([hidden])) {grid-template-columns:1fr 1fr}
 }
 .overlay-details {margin-top:8px;padding:8px 0 0;border-top:1px solid var(--line);font-size:13px}
 .overlay-details summary {cursor:pointer;color:var(--blue);font-weight:600}
 .overlay-details p {overflow-wrap:anywhere;margin:7px 0}
 .overlay-details .overlap-metrics {font-weight:600}
 .legend-options {display:grid;gap:7px;padding-top:8px}
+
+/* Each distribution keeps the same column order across worksheets and workbooks. */
+.gaussian-settings-layout {container:gaussian-form / inline-size;--series-col:132px}
+.distribution-grid {
+  --columns:var(--series-col) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);
+  border:1px solid var(--line);border-radius:9px;overflow:hidden;
+}
+.distribution-grid:has(label.lot-cell:not([hidden])) {
+  --columns:var(--series-col) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);
+}
+.distribution-head,.distribution-row {display:grid;grid-template-columns:var(--columns);align-items:center;gap:12px;padding:8px 12px}
+.distribution-head {background:#f1f6f8;color:#405a6b;font-size:12px;font-weight:650}
+.distribution-row {border-top:1px solid #e3ebef;font-size:13px;--series:#195f98}
+.distribution-row:nth-child(3){--series:#ce591e}
+.distribution-row:nth-child(4){--series:#61b780}
+.distribution-name {display:flex;align-items:center;gap:9px;white-space:nowrap;font-weight:650}
+.distribution-name::before {content:"";width:10px;height:10px;background:var(--series);border-radius:50%}
+.distribution-grid:not(.combined) .book-cell,.distribution-grid.combined .sheet-cell,
+.distribution-grid:not(:has(label.lot-cell:not([hidden]))) .lot-cell,
+.distribution-row .lot-cell:not([hidden]) + .lot-unused,
+.distribution-row :is(label,.linked-value) > span {display:none}
+.distribution-row label {margin:0}
+.distribution-row select {width:100%;min-width:0}
+.distribution-row .linked-value {min-width:0;color:#526c7c}
+.linked-value output {display:flex;align-items:center;gap:8px;min-height:39px;padding:0 10px;font-size:14px;overflow-wrap:anywhere;border-radius:6px;background:#f3f7f9;border:1px solid #e6edf1}
+.linked-value output::before {content:"";flex:none;width:14px;height:14px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23547488' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19M9 15l6-6'/%3E%3C/svg%3E")}
+.lot-unused {color:#738c9b;padding-left:12px}
+.bin-settings {display:grid;grid-template-columns:var(--series-col) repeat(3,minmax(0,1fr));align-items:end;gap:12px;padding:0 13px;margin-top:12px}
+.bin-name {font-size:13px;line-height:1.3;align-self:end;min-height:39px;display:flex;align-items:center;overflow-wrap:anywhere}
+@container gaussian-form (max-width:760px) {
+  .distribution-grid {border:0;display:grid;gap:10px;overflow:visible}
+  .distribution-head,.distribution-row .lot-unused {display:none}
+  .distribution-row {grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:9px;gap:8px;padding:12px}
+  .distribution-name {grid-column:1/-1}
+  .distribution-row :is(label,.linked-value) > span {display:block;font-size:12px;font-weight:600}
+  .distribution-row .linked-value {display:grid;gap:5px}
+  .distribution-row:not(:has(label.lot-cell:not([hidden]))) :is(.sheet-cell,.book-cell) {grid-column:1/-1}
+  .linked-value output {padding:0 6px;gap:5px}
+  .distribution-grid .distribution-row select {padding-inline:6px;font-size:16px}
+  .bin-settings {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0}
+  .bin-name {grid-column:1/-1;min-height:0}
+}
