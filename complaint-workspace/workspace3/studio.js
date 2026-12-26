@@ -153,7 +153,7 @@ function bindNavigation() {
     }
     $("category").textContent = Object.keys(groups).find(key=>groups[key].includes(id));
     heading.textContent = $("crumb").textContent = tools[id][0];
-    document.title = tools[id][0]+" · IPW Analysis v183.2";
+    document.title = tools[id][0]+" · IPW Analysis v183.3";
     $("hint").textContent = body.classList.contains("is-empty") && id !== "data"
       ? "Add a workbook to get started. "+tools[id][1] : tools[id][1];
     redraw();

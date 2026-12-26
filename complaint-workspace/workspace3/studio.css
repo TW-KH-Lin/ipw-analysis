@@ -346,7 +346,15 @@ button[data-edit-plot] {color:#065e59;border-color:#94c4c0;background:#effaf8}
 #plot-editor :is(input:not([type=checkbox]),select) {width:100%;min-width:0;height:35px;min-height:0;padding:5px 8px;box-sizing:border-box;font-size:14px}
 #plot-editor .plot-field {min-width:0;font-size:13px}
 .axis-block,.trace-more {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
-.axis-block > label:first-child {grid-column:1/-1}
+.axis-block:not(.numeric-axis) > label:first-child {grid-column:1/-1}
+.axis-block.numeric-axis {grid-template-columns:repeat(3,minmax(0,1fr))}
+.numeric-axis > label:first-child {grid-column:1/3}
+#plot-editor .axis-panel .numeric-axis .plot-tick {grid-column:3;grid-row:1;align-self:end;margin:0;min-height:35px;font-size:12px;line-height:1.2}
+#plot-editor .numeric-axis label > span {display:block}
+#plot-editor .numeric-axis label:not(.plot-tick) > span {margin-bottom:4px}
+@media(max-width:800px){
+  #plot-editor .numeric-axis input[type=number] {font-size:16px;padding:4px}
+}
 .axis-panel small {display:block;margin:10px 0}
 #plot-editor .axis-panel .plot-tick {margin:5px 12px 0 0}
 .trace-edit {display:grid;align-items:center;grid-template-columns:18px 34px minmax(0,1fr) auto;gap:7px;border-top:1px solid #e2ebef;padding:7px 0}

@@ -1,5 +1,5 @@
 // Dedicated v183 entry point based on the frozen v182 engine (ce1e083).
-import { installPlots, renderEdited, exportEdited } from './plots.js?v=183';
+import { installPlots, renderEdited, exportEdited } from './plots.js?v=183.3';
 import { productFamily } from '../workspace2/report-import/report-parser.js?v=3';
 import { machineForRegion } from '../workspace2/complaint-region.js?v=4';
 import { renderLabelTableView } from '../workspace2/label-table-view.js?v=1';

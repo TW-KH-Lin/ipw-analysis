@@ -1,6 +1,5 @@
 // Coordinates and styling live here so the editor, applied plot and PNG use the same scales.
 const day = 86400000;
-const number = value => String(+value.toPrecision(6));
 const date = value => new Date(value).toISOString().slice(0,10);
 export const inputValue = (value, axis) => axis.date ? date(value) : String(+value.toPrecision(12));
 
@@ -16,8 +15,37 @@ export function bounds(axis, style={}) {
   return {min,max};
 }
 
-function ticks(axis,range,n) {
-  const {min,max} = range;
+// Use the same numeric grid in the editor, result and PNG, regardless of canvas size.
+export function numericTicks(axis, target=6) {
+  const {min,max,name,integer}=axis;
+  const span=max-min;
+  const manual=axis.step!=null && axis.step!=="";
+  let step=Number(axis.step);
+  if(manual){
+    if(!Number.isFinite(step)||step<=0)throw new Error(name+" interval must be positive.");
+    if(integer&&!Number.isInteger(step))throw new Error(name+" interval must be a whole number.");
+  } else {
+    const raw=span/target;
+    const base=10**Math.floor(Math.log10(raw));
+    const multiple=raw/base;
+    step=(multiple<1.5?1:multiple<3.5?2:multiple<7.5?5:10)*base;
+    if(integer)step=Math.max(1,step);
+  }
+  if(!(step>0)||min+step===min||span/step>200)
+    throw new Error("Increase the "+name+" interval (maximum 200 divisions).");
+  // Manual spacing starts at the lower bound. Integer ticks never round data or limits.
+  const first=manual?(integer?Math.ceil(min):min):Math.ceil(min/step-1e-10)*step;
+  if(first>max)throw new Error("No integer ticks in the "+name+" range. Widen it or turn off integer ticks.");
+  const count=Math.floor((max-first)/step+1e-9);
+  return Array.from({length:count+1},(_,i)=>{
+    const value=first+i*step;
+    const x=Math.abs(value)<step*1e-10?0:Number(value.toPrecision(14));
+    return [x,String(x)];
+  });
+}
+
+function ticks(axis,n) {
+  const {min,max} = axis;
   if (axis.cats) return axis.cats.map((label,i)=>[i+1,label]).filter(([x])=>x>=min && x<=max);
   if (axis.date) {
     const days=Math.floor((max-min)/day);
@@ -26,14 +54,7 @@ function ticks(axis,range,n) {
       return [x,date(x)];
     });
   }
-  const step = (max-min)/n;
-  const count = axis.integer && Number.isInteger(min) && Number.isInteger(max)
-    ? [n,n-1,n+1,n-2,2,1].find(i=>i>0 && (max-min)%i===0) : n;
-  const digits=Math.max(0,Math.min(12,1-Math.floor(Math.log10(step))));
-  return Array.from({length:count+1},(_,i)=>{
-    const x=i===count ? max : min+(max-min)*i/count;
-    return [x, Math.abs(x)<1e-6 && x!==0 || Math.abs(x)>1e6 ? number(x) : String(+x.toFixed(digits))];
-  });
+  return axis.numericGrid;
 }
 const dash = {solid:[],dashed:[8,5],dotted:[2,4],"dash-dot":[9,4,2,4]};
 const ink="#152330";
@@ -44,7 +65,9 @@ export function render(canvas, model, style={}, size) {
   const ratio = size?.ratio ?? Math.max(1,Math.min(2,window.devicePixelRatio || 1));
   const axes = Object.fromEntries(Object.entries(model.axes).map(([k,a])=>{
     const edit = style.axes?.[k];
-    return [k,{...a,...bounds(a,edit),label:edit?.label??a.label}];
+    const axis={...a,...bounds(a,edit),label:edit?.label??a.label,step:edit?.step,integer:edit?.integer??a.integer};
+    if(!axis.cats&&!axis.date)axis.numericGrid=numericTicks(axis,k==="y"?5:6);
+    return [k,axis];
   }));
   const shown = model.traces.map(t=>({...t,...style.traces?.[t.id]})).filter(t=>t.visible!==false);
   if(!shown.length) throw new Error("Select at least one trace.");
@@ -109,19 +132,26 @@ export function render(canvas, model, style={}, size) {
   function line(x,y,u,v,color=ink,lw=1){
     c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=lw;c.stroke();
   };
-  for (const [value,label] of ticks(axes.y,axes.y,Math.min(6,Math.max(3,Math.floor(h/48))))) {
+  // Keep the full set of ticks and grid lines even where labels must be thinned.
+  const yTicks=ticks(axes.y,5);
+  const yStride=Math.max(1,Math.ceil((yTicks.length-1)*(fs+3)/h));
+  for (const [index,[value,label]] of yTicks.entries()) {
     const y=Y(value);
     if(style.grid!==false)line(left,y,right,y,"#dbe1e6");
-    line(left-5,y,left,y);text(label,left-8,y+fs*.35,"right",fs,true,left-28);
+    line(left-5,y,left,y);if(index%yStride===0)text(label,left-8,y+fs*.35,"right",fs,true,left-28);
   }
   for(const side of ["x","x2"]) {
     const a=axes[side];if(!a)continue;
     const second=side==="x2", y=second?top:bottom, dir=second?-1:1;
     const count=Math.max(1,Math.min(7,Math.floor(w/(a.date?108:small?52:78))));
-    for(const [value,label] of ticks(a,a,count)){
+    const xTicks=ticks(a,count);
+    c.font="600 "+fs+"px Arial, sans-serif";
+    const slot=Math.max(1,...xTicks.map(([,label])=>Math.min(c.measureText(label).width,small?38:64)+7));
+    const stride=a.numericGrid?Math.max(1,Math.ceil((xTicks.length-1)*slot/w)):1;
+    for(const [index,[value,label]] of xTicks.entries()){
       const x=X(value,a);
       if(!second && style.grid!==false && !a.cats)line(x,top,x,bottom,"#e8edf1");
-      line(x,y,x,y+dir*5);text(label,x,second?y-9:y+fs+8,"center",fs,true,a.date?86:small?38:64);
+      line(x,y,x,y+dir*5);if(index%stride===0)text(label,x,second?y-9:y+fs+8,"center",fs,true,a.date?86:small?38:64);
     }
     text(a.label,left+w/2,second?y-2*fs-5:height-9,"center",fs+2,true,w);
   }

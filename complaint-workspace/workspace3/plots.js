@@ -1,4 +1,4 @@
-import {render, inputValue} from "./plot-renderer.js?v=183";
+import {render, inputValue} from "./plot-renderer.js?v=183.3";
 
 let api;
 const plots=new WeakMap();
@@ -337,9 +337,25 @@ function openEditor(canvas){
         if(a.date&&!style[k])input.value=input.placeholder;
         block.append(row);
       }
+      if(!a.date&&!a.cats){
+        block.classList.add("numeric-axis");
+        const step=field(a.name+" interval","number",style.step??"",v=>{style.step=v;update();});
+        const input=step.querySelector("input");
+        input.placeholder="Auto";
+        input.dataset.axis=key+"-step";
+        input.inputMode="decimal";
+        const integer=field("Integer ticks","checkbox",style.integer??a.integer??false,v=>{
+          style.integer=v;input.step=v?"1":"any";update();
+        });
+        const toggle=integer.querySelector("input");
+        toggle.dataset.axis=key+"-integer";
+        toggle.setAttribute("aria-label",a.name+" integer ticks");
+        input.step=toggle.checked?"1":"any";
+        block.append(step,integer);
+      }
       axes.append(block);
     }
-    axes.append(el("small","","Clear a limit to use its automatic value."));
+    axes.append(el("small","","Leave limits or intervals blank for Auto."));
     for(const k of ["grid","legend"])axes.append(field("Show "+k,"checkbox",draft[k]!==false,v=>{draft[k]=v;update();}));
     if(model.overlay){
       draft.labels??={};
