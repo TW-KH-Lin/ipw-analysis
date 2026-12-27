@@ -1,5 +1,6 @@
-// Dedicated v183 entry point based on the frozen v182 engine (ce1e083).
-import { installPlots, renderEdited, exportEdited } from './plots.js?v=183.3';
+import {installLab} from "./lab.js?v=184";
+// Dedicated v184 entry point based on the frozen v182 engine (ce1e083).
+import { installPlots, renderEdited, exportEdited } from './plots.js?v=184';
 import { productFamily } from '../workspace2/report-import/report-parser.js?v=3';
 import { machineForRegion } from '../workspace2/complaint-region.js?v=4';
 import { renderLabelTableView } from '../workspace2/label-table-view.js?v=1';
@@ -361,6 +362,7 @@ function bindEvents() {
   byId("save-data-label").addEventListener("click", () => runAction(saveDataLabel));
   byId("remove-data-label").addEventListener("click", () => runAction(removeSelectedDataLabel));
   byId("trend-data-scope").addEventListener("change",invalidateAnalyses);
+  byId("lab-corr-group").addEventListener("change",invalidateCorrelation);
   byId("correlation-data-scope").addEventListener("change",()=>{syncCorrelationComparisonControls();invalidateCorrelation();});
   byId("correlation-lot").addEventListener("change",()=>{syncCorrelationComparisonControls();invalidateCorrelation();});
   byId("correlation-compare-lot").addEventListener("change",invalidateCorrelation);
@@ -757,6 +759,9 @@ function syncCorrelationSourceChoices() {
 function syncCorrelationComparisonControls() {
   const structured=byId('correlation-analysis').value==='structured',valueBand=byId('correlation-analysis').value==='value-band';
   const single=byId('correlation-data-scope').value==='single'&&!structured;
+  const canCompareGroup=!structured&&!valueBand&&byId("correlation-data-scope").value.startsWith("picked:")&&!byId("correlation-compare-source").value;
+  byId("lab-corr-field").hidden=!canCompareGroup;
+  if(!canCompareGroup)byId("lab-corr-group").value="";
   const primarySource=byId('correlation-source').value||'all',comparisonSource=byId('correlation-compare-source').value||'';
   const primaryLots=gaussianLotsForSource(primarySource,state.source),primaryValue=byId('correlation-lot').value;
   fillSelect(byId('correlation-lot'),primaryLots,primaryLots.includes(primaryValue)?primaryValue:primaryLots[0]);
@@ -2340,6 +2345,7 @@ function renderCurrentData() {
   renderSummaryTable();
   renderDataMetrics();
   refreshPeriodLotChoices();
+  lab.refresh();
   renderPreviewTable();
   renderClassificationTable();
   renderMergePreview();
@@ -3022,6 +3028,7 @@ function isGaussianGroupScope(scope) {
 }
 
 function gaussianScopeLabel(scope, lot) {
+  if(scope.startsWith("picked:"))return lab.name(scope);
   const meanGroup = state.summaryMeanGroups.find(group => scope === `mean-group:${group.index}`);
   const lotRange = scope.startsWith("lot-range:") && savedLotRanges().find(group => scope === `lot-range:${group.id}`);
   if (meanGroup) return meanGroup.label;
@@ -3042,6 +3049,7 @@ function syncGaussianLotChoices() {
     ['gaussian-compare2-data-scope', primaryWorksheet]].forEach(([id, worksheet]) => {
     const select = byId(id), previous = select.value;
     select.querySelectorAll('[data-mean-group], [data-lot-range]').forEach(option => option.remove());
+    lab.addOptions(select,worksheet);
     if (!combinedContext.active && worksheet === state.source) {
       state.summaryMeanGroups.filter(group => group.members.size).forEach(group => {
         const option = new Option(`Mean group · ${group.label}`, `mean-group:${group.index}`);
@@ -3102,6 +3110,7 @@ function gaussianRows(dataset,scope='all',lot='') {
   const eligible = new Set(periodEligibleRows(dataset.headers, dataset.rows.filter(row => isDataRow(dataset.headers, row))));
   const rows = (scope === 'filtered' ? gaussianFilteredDatasetRows(dataset) : dataset.rows.map((row, index) => ({row, index})))
     .filter(({row}) => eligible.has(row));
+  if(scope.startsWith("picked:"))return lab.groupRows(scope,dataset.name,dataset.headers,rows,r=>r.row);
   const group = state.summaryMeanGroups.find(item => scope === `mean-group:${item.index}`);
   if (scope.startsWith('mean-group:')) {
     const column = headerIndex(dataset.headers, 'Lot');
@@ -3244,6 +3253,11 @@ function gaussianInitialMeans(id,componentCount) {
   return values;
 }
 
+function inFit(record,fit){
+  return fit.method==="robust-huber" || (record.value>=fit.start && record.value<=fit.end &&
+    (fit.method!=="nacl-truncated" || record.value>=fit.lowerLimit));
+}
+
 function fitGaussianSelection(records,method,options={usePrimaryRange:true,useInitialMeans:true,initialMeansId:'gaussian-initial-means'}) {
   let fit;
   try {
@@ -3262,8 +3276,7 @@ function fitGaussianSelection(records,method,options={usePrimaryRange:true,useIn
     }
     throw error;
   }
-  const fittedRecords = records.filter((record) => fit.method === "robust-huber" || record.value >= fit.start && record.value <= fit.end &&
-    (fit.method !== "nacl-truncated" || record.value >= fit.lowerLimit));
+  const fittedRecords = records.filter(record=>inFit(record,fit));
   const lots = new Set(fittedRecords.map((record) => record.lot).filter(Boolean));
   const batches = new Set(fittedRecords.map((record) => `${record.lot}|${record.batch}`).filter((key) => key !== "|"));
   const extremes = gaussianExtremeSnapshot(fittedRecords, fit, requiredNumber("gaussian-extreme-sigma"));
@@ -3496,6 +3509,7 @@ function renderGaussianResult() {
         </div>
         <div class="compact-actions"><button id="gaussian-view-reset" type="button" class="command">Reset X axes</button><span id="gaussian-view-error" role="alert"></span></div>
       </div></details>
+      <div class="lab-card" id="gaussian-lab"></div>
       ${result.comparison?`<div class="gaussian-overlay-control"><label class="choice-row"><input id="gaussian-overlay-toggle" type="checkbox" ${result.overlayVisible?'checked':''}>Show distribution overlay</label></div>
         <section id="gaussian-overlay-section" class="chart-card gaussian-overlay-card" ${result.overlayVisible?'':'hidden'}>
           <div class="assessment-plot-toolbar"><h3>${escapeHtml(result.sameParameter?result.parameter:result.parameter+" vs "+result.comparison.parameter)} · Zones ${result.zones.length===6?"1–6":result.zones.join(", ")}</h3><button id="export-gaussian-overlay-png" class="command" type="button">Export PNG</button></div>
@@ -3507,6 +3521,7 @@ function renderGaussianResult() {
         ${result.comparison2?`<article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(gaussianSelectionLabel(result.comparison2))}</h3></div><p>N ${formatInteger(result.comparison2.fit.n)} · Mu ${formatNumber(result.comparison2.fit.mean,3)} · Sigma ${formatNumber(result.comparison2.fit.sigma,3)}</p>${renderGaussianComponentSelector(result.comparison2,'comparison2')}<canvas id="gaussian-comparison2-chart" aria-label="Second comparison Gaussian plot"></canvas></article>`:''}
       </div>
       ${result.comparison&&!result.sameParameter?'<p class="gaussian-comparison-note">Each parameter uses its own automatic bin width, fitting range and X-axis. The dual-axis overlap uses normalized density to compare distribution shape.</p>':''}
+      <div class="lab-card" id="lab-output"></div>
       ${fit.components?.length?`<div class="gaussian-mixture-grid ${result.comparison?'has-comparison':''}">
         ${renderGaussianMixture(fit,`Primary · ${result.parameter} components`)}
         ${result.comparison?renderGaussianMixture(result.comparison.fit,`Comparison 1 · ${result.comparison.parameter} components`):''}
@@ -3538,6 +3553,7 @@ function renderGaussianResult() {
       ...fit.bins.slice(0, 40).map((bin) => [bin.center, bin.observed, bin.gaussian,...(bin.components || [])])
     ])}</div>
   `;
+  lab.bindGaussian(result);
   byId('export-gaussian-plot-png').addEventListener('click',()=>runAction(saveGaussianSnapshot));
   byId('export-gaussian-comparison-png')?.addEventListener('click',()=>runAction(()=>saveGaussianSnapshot(true)));
   byId('gaussian-overlay-toggle')?.addEventListener('change',event=>{
@@ -3898,6 +3914,20 @@ async function createTrend() {
   );
 }
 
+// Excel serial dates represent local calendar dates. Reading them as JS Dates
+// and formatting in UTC can otherwise move midnight to the previous day.
+function productionDateLookup(workbook) {
+  const table=readWorkbookSheet(workbook,"Auswertung");
+  if(workbook.Workbook?.WBProps?.date1904){
+    const header=table.slice(0,30).find(row=>headerIndex(row,"Probenzeit")>=0);
+    if(header){
+      const col=headerIndex(header,"Probenzeit");
+      for(const row of table)if(typeof row[col]==="number")row[col]+=1462;
+    }
+  }
+  return buildTrendDateLookup(table);
+}
+
 async function loadTrendDateLookup() {
   if (state.trendDateLookup instanceof Map) return state.trendDateLookup;
   if(combinedContext.active){
@@ -3906,8 +3936,8 @@ async function loadTrendDateLookup() {
     for(const id of combinedContext.selectedIds){
       const entry=workbookLibrary.get(id),data=entry?.saved?.state?.originalData;
       if(!data)continue;
-      const rawWorkbook=XLSX.read(data.slice(0),{type:'array',cellDates:true,cellFormula:true,cellHTML:false,cellText:true,dense:false,sheets:['Auswertung']});
-      for(const [key,date] of buildTrendDateLookup(readWorkbookSheet(rawWorkbook,'Auswertung'))){
+      const rawWorkbook=XLSX.read(data.slice(0),{type:'array',cellDates:false,cellFormula:true,cellHTML:false,cellText:true,dense:false,sheets:['Auswertung']});
+      for(const [key,date] of productionDateLookup(rawWorkbook)){
         const existing=merged.get(key);if(!Number.isFinite(existing) || date<existing)merged.set(key,date);
       }
     }
@@ -3919,15 +3949,14 @@ async function loadTrendDateLookup() {
   const XLSX = getXlsx();
   const rawWorkbook = XLSX.read(state.originalData.slice(0), {
     type: "array",
-    cellDates: true,
+    cellDates: false,
     cellFormula: true,
     cellHTML: false,
     cellText: true,
     dense: false,
     sheets: ["Auswertung"]
   });
-  const rawTable = readWorkbookSheet(rawWorkbook, "Auswertung");
-  state.trendDateLookup = buildTrendDateLookup(rawTable);
+  state.trendDateLookup = productionDateLookup(rawWorkbook);
   return state.trendDateLookup;
 }
 
@@ -5668,15 +5697,16 @@ function saveZoneProfileSnapshot(index) {
   const link=document.createElement('a');link.href=canvas.toDataURL('image/png');link.download=fileName;document.body.append(link);link.click();link.remove();setStatus(`Saved ${fileName}.`,false,true);
 }
 
-function correlationRowsFor(sourceId='all',lot='') {
-  const scope=byId('correlation-data-scope').value;
-  let rows=scope==='all'||scope==='single'?analysisRows():filteredRows();
+function correlationRowsFor(sourceId='all',lot='',scope=byId('correlation-data-scope').value) {
+  let rows=scope.startsWith('picked:')?lab.groupRows(scope,state.source,state.headers,analysisRows()):
+    scope==='all'||scope==='single'?analysisRows():filteredRows();
   if(sourceId!=='all')rows=rows.filter(row=>combinedContext.origins.get(row)?.source.id===sourceId);
   if(lot){const lotColumn=headerIndex(state.headers,'Lot');rows=lotColumn<0?[]:rows.filter(row=>sameDataValue(row[lotColumn],lot));}
   return rows;
 }
 
 async function createCorrelation() {
+  const secondGroup=byId("lab-corr-field").hidden?"":byId("lab-corr-group").value;
   if (byId("correlation-analysis").value === "structured") {
     invalidateCorrelation();
     setStatus("Calculating structured correlation methods...");
@@ -5724,7 +5754,7 @@ async function createCorrelation() {
   const sourceId=byId('correlation-source').value||'all',comparisonId=byId('correlation-compare-source').value||'';
   const primaryLot=scope==='single'?byId('correlation-lot').value:'';
   const comparisonLot=scope==='single'?byId('correlation-compare-lot').value:'';
-  const effectiveComparisonId=comparisonId||(comparisonLot?sourceId:'');
+  const effectiveComparisonId=comparisonId||((comparisonLot||secondGroup)?sourceId:'');
   const primaryRows=correlationRowsFor(sourceId,primaryLot);
   const result = buildCorrelation(
     state.headers,
@@ -5735,11 +5765,11 @@ async function createCorrelation() {
     removalMethod,
     removalValue
   );
-  const comparisonRows=effectiveComparisonId?correlationRowsFor(effectiveComparisonId,comparisonLot):[];
+  const comparisonRows=effectiveComparisonId?correlationRowsFor(effectiveComparisonId,comparisonLot,secondGroup||scope):[];
   const comparisonResult=effectiveComparisonId?buildCorrelation(state.headers,comparisonRows,xParameter,yParameter,byId("correlation-scope").value,removalMethod,removalValue):null;
   const sourceLabel=combinedContext.active?(byId('correlation-source').selectedOptions[0]?.textContent||state.source):`${state.workbookName} · ${state.source}`;
-  const comparisonLabel=comparisonId?(byId('correlation-compare-source').selectedOptions[0]?.textContent||sourceLabel):sourceLabel;
-  state.lastCorrelation = { xParameter, yParameter, scope, removalMethod, removalValue, result,sourceId,sourceLabel,selectedLot:primaryLot,
+  const comparisonLabel=secondGroup?lab.name(secondGroup):comparisonId?(byId('correlation-compare-source').selectedOptions[0]?.textContent||sourceLabel):sourceLabel;
+  state.lastCorrelation = { xParameter, yParameter, scope, removalMethod, removalValue, result,sourceId,sourceLabel:scope.startsWith("picked:")?lab.name(scope):sourceLabel,selectedLot:primaryLot,
     comparison:comparisonResult?{xParameter,yParameter,scope,removalMethod,removalValue,result:comparisonResult,sourceId:effectiveComparisonId,sourceLabel:comparisonLabel,selectedLot:comparisonLot}:null };
   renderCorrelationResult();
   setStatus(`${comparisonResult?'Correlation comparison':'Correlation'}: ${formatInteger(result.rawN)} primary pairs${comparisonResult?` and ${formatInteger(comparisonResult.rawN)} comparison pairs`:''}.`, false, true);
@@ -6316,6 +6346,7 @@ function filteredRows() {
 }
 
 function rowsForAnalysis(scopeId) {
+  if(byId(scopeId).value.startsWith("picked:"))return lab.groupRows(byId(scopeId).value,state.source,state.headers,analysisRows());
   return byId(scopeId).value === "all" ? analysisRows() : filteredRows();
 }
 
@@ -6783,6 +6814,8 @@ function drawGaussian(canvas, fit, mode = "combined", dimensions, display={}) {
   const yLabel=value=>`${formatInteger(value)}${normalized?'%':''}`;
   pad.left = Math.max(pad.left, ...yAxis.ticks.map(value => ctx.measureText(yLabel(value)).width + 14));
   pad.right = Math.max(pad.right, ctx.measureText(formatInteger(xAxis.max)).width / 2 + 8);
+  canvas.plotBox={width,height,left:pad.left,right:width-pad.right,top:pad.top,bottom:height-pad.bottom,x:xAxis};
+  canvas.dispatchEvent(new Event('plot-redrawn'));
   const plotWidth = width - pad.left - pad.right;
   const plotHeight = height - pad.top - pad.bottom;
   const maxY = yAxis.max;
@@ -7580,3 +7613,9 @@ installPlots({state, gaussianActiveZoneSelection, gaussianCurveExpected, gaussia
   gaussianSelectionLabel, gaussianScopeLabel, gaussianFitWithComponentSelection, gaussianZoneDisplayOptions,
   gaussianFitPeak, integerChartAxis, correlationSharedExtents, downloadBlob,
   setStatus, baseFileName, safeFilePart, formatProbability, trendGroup});
+
+const lab=installLab({invalidateGaussian,invalidateCorrelation,inFit,state,combinedContext,workbookLibrary,refreshSourceSelect,setStatus,analysisRows,filteredRows,eligibleLots,lotInRange,savedLotRanges,
+  runAction,openPanel,downloadBlob,loadTrendDateLookup,formatTrendDate,selectSource,gaussianSelectionLabel,
+  syncGaussianLotChoices,syncGaussianMethod,syncGaussianSourceChoices,syncGaussianComparisonParameter,
+  syncGaussianZoneChoices,createGaussian,createAssessment,createCorrelation,syncCorrelationSourceChoices,
+  syncStructuredCorrelationControls,syncCorrelationComparisonControls});

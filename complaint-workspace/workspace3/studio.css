@@ -431,3 +431,46 @@ button[data-edit-plot] {color:#065e59;border-color:#94c4c0;background:#effaf8}
   .bin-settings {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0}
   .bin-name {grid-column:1/-1;min-height:0}
 }
+
+/* Lot investigations */
+.lab-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:11px;padding:16px;margin:10px 0;color:var(--ink);font-size:13px}
+#lab-output:empty,.lab-row:empty,.lab-row:has(> input[hidden]:only-child){display:none}
+#gaussian-lab{padding:10px 12px;background:var(--surface-soft)}
+.lab-card .lab-row,.lab-legend{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:10px 0}
+.lab-card>.lab-row:first-child{margin-top:0}
+.lab-card .lab-row:last-child{margin-bottom:0}
+.lab-card .lab-row>label,.lab-row>input{flex:1 1 155px;min-width:0;display:grid;gap:5px;font-weight:600}
+.lab-card .lab-row :is(input,select){min-width:0;max-width:100%;width:100%;min-height:38px}
+.lab-card .lab-row>.command{width:auto;min-height:38px;margin:0}
+.lab-row>.command[aria-pressed=true]{color:white;background:#096f69}
+.lab-row>strong,.lab-row>h3{margin:0 auto 0 0;align-self:center}
+.lab-card p,.lab-card details{color:var(--muted);font-size:13px;margin:9px 0;line-height:1.5}
+.lab-card .lab-scroll{overflow:auto;max-height:405px;border:1px solid var(--line);border-radius:8px;margin:10px 0}
+.lab-card .lab-scroll table{border-collapse:separate;border-spacing:0;min-width:100%;width:max-content;table-layout:auto;font-variant-numeric:tabular-nums}
+.lab-card .lab-scroll :is(th,td){white-space:nowrap;padding:7px 10px;text-align:right;font-size:13px;border:0;border-bottom:1px solid var(--line)}
+.lab-card .lab-scroll :is(th,td):first-child{text-align:left}
+.lab-card .lab-scroll th{position:sticky;top:0;background:#eaf2f6;color:var(--ink);z-index:1}
+.lab-scroll tbody tr:nth-child(even) td{background:#f6f9fb}
+.lab-card .lab-scroll .lab-hit td{background:#ddf6ee}
+.lab-card .lab-scroll .lab-flag td{background:#fff1df}
+.lab-card button.lab-link{background:none;color:#136595;border:none;padding:0;min-height:22px;font-size:13px;font-weight:650;text-decoration:underline;cursor:pointer}
+.lab-card .lab-scroll input[type=checkbox]{width:17px;height:17px}
+.lab-legend span{border-left:6px solid;padding-left:7px}
+.lab-stack{width:230px;height:17px;display:flex;overflow:hidden;border-radius:3px}
+.lab-svg{overflow:auto}
+.lab-svg svg{width:100%;height:auto;min-width:0;display:block;max-height:330px;font-size:13px;fill:currentColor}
+.lab-brush{touch-action:none;cursor:crosshair}
+.lab-band{position:absolute;background:#00a88d30;border-inline:1px solid #007366;pointer-events:none;z-index:1}
+@media(max-width:620px){
+  .lab-card{padding:10px}
+  .lab-card .lab-row>label,.lab-row>input{flex-basis:125px}
+  .lab-card .lab-row>.command{flex:auto;font-size:12px;padding:6px 9px}
+  #gaussian-lab>.lab-row>label{flex-basis:100%}
+}
+
+@media(max-width:620px){
+  .lab-svg svg{font-size:21px}
+  .lab-svg .lab-caption,.lab-svg .lab-center{display:none}
+  .lab-card #lab-split{font-size:14px}
+  .lab-card .lab-row:has(#lab-split)>label{flex-basis:100%}
+}

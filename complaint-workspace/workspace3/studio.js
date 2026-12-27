@@ -7,6 +7,8 @@ const paths = {
   classification:"M3 5h4v4H3zm0 10h4v4H3zm8-8h10m-10 10h10",
   merge:"M4 4v4c0 6 8 3 8 10v3m8-17v4c0 6-8 3-8 10m-4-1 4 4 4-4",
   labels:"M3 4h9l9 9-8 8-10-10zM8 8h.1",
+  screen:"M3 5h17M3 11h12M3 17h7",
+  change:"M2 19h20M2 15h7V6h13M12 2v20",
   gaussian:"M2 19h20M2 16c7 0 5-12 10-12s3 12 10 12",
   trend:"M3 4v16h18M6 14l4-5 4 3 7-8",
   period:"M3 6h18v15H3zM3 11h18M8 3v6m8-6v6M7 15h2m4 0h3",
@@ -28,7 +30,7 @@ const paths = {
 };
 const groups = {
   Data: ["data", "clean", "classification", "merge", "labels"],
-  Analysis: ["gaussian", "trend", "period", "compare", "zone-profile", "correlation"],
+  Analysis: ["gaussian", "screen", "change", "trend", "period", "compare", "zone-profile", "correlation"],
   Quality: ["lot", "release"], Output: ["export"]
 };
 const tools = {
@@ -37,6 +39,8 @@ const tools = {
   classification: ["Lots & classification", "Find lots and edit their classification."],
   merge: ["Merge & import", "Merge new lots or add parameters to existing rows in Auswertung."],
   labels: ["Data labels", "Mark reported problems and review saved labels."],
+  screen: ["Parameter screening","Compare two groups using one mean per Lot."],
+  change: ["Process change","Track the Lot mean or spread over production time."],
   gaussian: ["Gaussian fit","Compare distributions across lots, groups and worksheets."],
   trend: ["Parameter trend","Track lot means and zone values over time."],
   period: ["Period comparison","Compare time periods or individual lots."],
@@ -153,7 +157,7 @@ function bindNavigation() {
     }
     $("category").textContent = Object.keys(groups).find(key=>groups[key].includes(id));
     heading.textContent = $("crumb").textContent = tools[id][0];
-    document.title = tools[id][0]+" · IPW Analysis v183.3";
+    document.title = tools[id][0]+" · IPW Analysis v184";
     $("hint").textContent = body.classList.contains("is-empty") && id !== "data"
       ? "Add a workbook to get started. "+tools[id][1] : tools[id][1];
     redraw();

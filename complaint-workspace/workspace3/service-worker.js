@@ -1,4 +1,4 @@
-const CACHE_NAME = "ipw-studio-v183.3";
+const CACHE_NAME = "ipw-studio-v184";
 const APP_SHELL = [
   "../workspace2/label-table-view.js?v=1",
   "../vendor/exceljs.min.js", "../workspace2/complaint-export.js?v=1",
@@ -18,12 +18,13 @@ const APP_SHELL = [
   "../images/correlation-zone-guide.png",
   "./index.html",
   "../workspace/workspace.css?v=2",
-  "./studio.js?v=183.3", "./studio.css?v=183.3", "../workspace2/workspace2.css?v=53",
+  "./studio.js?v=184", "./studio.css?v=184", "../workspace2/workspace2.css?v=53",
   "../analysis.js?v=12", "../analysis.js?v=13", "../analysis.js?v=17", "../data-management.js?v=5",
   "../workspace2/workbook-comparison.js?v=2",
   "./manifest.webmanifest",
   "../iphone.css?v=27",
-  "./engine.js?v=183.3", "./plots.js?v=183.3", "./plot-renderer.js?v=183.3",
+  "./lab.js?v=184", "./lab-stats.js?v=184", "./lab-selection.js?v=184",
+  "./engine.js?v=184", "./plots.js?v=184", "./plot-renderer.js?v=184",
   "../xlsx-write-worker.js?v=1",
   "../workspace2/zone-profile.js?v=1",
   "../structured-correlation.js?v=10",

@@ -1,4 +1,4 @@
-import {render, inputValue} from "./plot-renderer.js?v=183.3";
+import {render, inputValue} from "./plot-renderer.js?v=184";
 
 let api;
 const plots=new WeakMap();

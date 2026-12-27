@@ -127,6 +127,8 @@ export function render(canvas, model, style={}, size) {
   const left=small?54:78,right=width-(axes.x.date?42:small?20:34),bottom=height-(small?48:58);
   const w=right-left,h=bottom-top;
   if(h<120) return render(canvas,model,style,{width,height:height+140,ratio});
+  canvas.plotBox={width,height,left,right,top,bottom,x:axes.x,x2:axes.x2};
+  canvas.dispatchEvent(new Event('plot-redrawn'));
   const X=(x,a=axes.x)=>left+(x-a.min)/(a.max-a.min)*w;
   const Y=y=>bottom-(y-axes.y.min)/(axes.y.max-axes.y.min)*h;
   function line(x,y,u,v,color=ink,lw=1){

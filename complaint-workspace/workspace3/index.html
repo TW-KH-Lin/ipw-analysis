@@ -4,32 +4,32 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="IPW Analysis · v183.3">
+    <meta name="apple-mobile-web-app-title" content="IPW Analysis · v184">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#102739">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
-    <title>IPW Analysis · v183.3</title>
+    <title>IPW Analysis · v184</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="../icons/ipw-180.png">
     <link rel="apple-touch-icon" href="../icons/ipw-180.png">
     <link rel="stylesheet" href="../iphone.css?v=27">
     <link rel="stylesheet" href="../workspace/workspace.css?v=2">
     <link rel="stylesheet" href="../workspace2/workspace2.css?v=53">
-    <link rel="stylesheet" href="studio.css?v=183.3">
+    <link rel="stylesheet" href="studio.css?v=184">
     <script defer src="../vendor/xlsx.full.min.js"></script>
     <script defer src="../vendor/exceljs.min.js"></script>
-    <script type="module" src="./engine.js?v=183.3"></script>
+    <script type="module" src="./engine.js?v=184"></script>
     <script type="module" src="../workspace2/complaint-context.js?v=6"></script>
     <script type="module" src="../foldable-ui.js?v=7"></script>
     <script src="../workspace2/report-import/vendor/pdf.min.js"></script>
     <script type="module" src="../workspace2/complaint-label-import.js?v=13"></script>
-    <script type="module" src="studio.js?v=183.3"></script>
+    <script type="module" src="studio.js?v=184"></script>
 </head>
   <body class="is-empty">
     <aside id="rail" aria-label="Workspace">
       <div class="brand">
         <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#50dfc9"/><path d="M7 21V13m6 11V8m6 13V11m6 8v-5" stroke="#103043" stroke-width="3" stroke-linecap="round"/></svg>
-        IPW Analysis <small>v183.3</small>
+        IPW Analysis <small>v184</small>
         <button id="close-menu" type="button" aria-label="Close menu"><i data-icon="close"></i></button>
       </div>
       <nav id="tools" aria-label="Tools"></nav>
@@ -158,6 +158,8 @@
         <button class="tab" type="button" data-panel="classification-panel">Classifications</button>
         <button class="tab" type="button" data-panel="merge-panel">Merge</button>
         <button class="tab" type="button" data-panel="labels-panel">Labels</button>
+        <button class="tab" type="button" data-panel="screen-panel">Parameter screening</button>
+        <button class="tab" type="button" data-panel="change-panel">Process change</button>
         <button class="tab" type="button" data-panel="gaussian-panel">Gaussian</button>
         <button class="tab" type="button" data-panel="trend-panel">Trend</button>
         <button class="tab" type="button" data-panel="period-panel">Periods</button>
@@ -312,6 +314,8 @@
         <div id="data-labels-table" class="table-wrap"></div>
       </section>
 
+      <section id="screen-panel" class="panel" aria-label="Parameter screening"></section>
+      <section id="change-panel" class="panel" aria-label="Process change"></section>
       <section id="gaussian-panel" class="panel" aria-label="Gaussian fit">
         <div class="form-grid gaussian-settings-layout">
           <div class="distribution-grid" id="gaussian-lot-row" aria-label="Distributions" role="group">
@@ -541,6 +545,7 @@
         <div class="form-grid">
           <label>Analysis<select id="correlation-analysis" disabled><option value="legacy">Pair plot / pair removal</option><option value="value-band">Cross-lot value-band correlation</option><option value="structured">Structured correlation (V93)</option></select></label>
           <label>Data scope<select id="correlation-data-scope" disabled><option value="filtered">Filtered data</option><option value="all">All lots</option><option value="single">Single lot</option></select></label>
+          <label id="lab-corr-field" hidden>Compare Lot group<select id="lab-corr-group"><option value="">No comparison</option></select></label>
           <label id="correlation-lot-field" hidden>Primary lot<select id="correlation-lot" disabled></select></label>
           <label id="correlation-compare-lot-field" hidden>Comparison lot (optional)<select id="correlation-compare-lot" disabled><option value="">One lot</option></select></label>
           <label>Y parameter<select id="correlation-y" disabled></select></label>
