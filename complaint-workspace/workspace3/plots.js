@@ -1,4 +1,4 @@
-import {render, inputValue} from "./plot-renderer.js?v=184";
+import {render, inputValue} from "./plot-renderer.js?v=184.1";
 
 let api;
 const plots=new WeakMap();
@@ -162,16 +162,22 @@ function scatter({id,root}){
   sets.forEach((s,i)=>{
     const data=structured?s:s.result;
     const name=multi?roles[i]+" · ":"";
-    notes.push(name+(structured?s.method+" · "+s.unit:(s.sourceLabel||"")+(s.selectedLot?" · Lot "+s.selectedLot:""))+"   r "+fmt(data.r));
-    traces.push({id:"points"+i,label:name+"Points",color:colors[i],kind:"points",opacity:.6,data:structured?s.points:data.included});
-    if(Number.isFinite(data.slope)&&Number.isFinite(data.intercept))traces.push({id:"fit"+i,label:name+"Regression",color:multi?colors[i]:colors[1],straight:true,fn:x=>data.slope*x+data.intercept});
+    const band=s.analysisType==="value-band";
+    if(band){
+      notes.push(s.sourceLabel, "Bands "+data.rawN+" · Pearson r "+fmt(data.r)+" · Slope "+fmt(data.slope)+" · Excluded "+data.excludedN);
+      traces.push({id:"y-sd",label:"Y ±1 SD",kind:"error",color:"#4179a6",width:1.6,data:data.included});
+    }else notes.push(name+(structured?s.method+" · "+s.unit:(s.sourceLabel||"")+(s.selectedLot?" · Lot "+s.selectedLot:""))+"   r "+fmt(data.r));
+    const points={id:"points"+i,label:name+"Points",color:band?"#075d59":colors[i],kind:"points",opacity:band?1:.6,data:structured?s.points:data.included};
+    if(!band)traces.push(points);
+    if(Number.isFinite(data.slope)&&Number.isFinite(data.intercept))traces.push({id:"fit"+i,label:name+"Regression",color:band?"#118477":multi?colors[i]:colors[1],straight:true,fn:x=>data.slope*x+data.intercept});
+    if(band)traces.push(points);
   });
   const {extentX,extentY}=api.correlationSharedExtents(root);
-  const points=traces.flatMap(t=>t.data||[]);
+  const points=traces.filter(t=>t.kind==="points").flatMap(t=>t.data);
   const suffix=structured&&root.unit?.includes("residual")?" (residual)":"";
   const x={...axis("X",root.xParameter+suffix,...extent(points.map(p=>p.x))),...extentX};
-  const y={...axis("Y",root.yParameter+suffix,...extent(points.map(p=>p.y))),...extentY};
-  return {title:y.label+" vs "+x.label,axes:{x,y},traces,notes};
+  const y={...axis("Y",root.yParameter+suffix,...extent(points.flatMap(p=>[p.y,p.low,p.high]))),...extentY};
+  return {title:y.label+" vs "+x.label,axes:{x,y},traces,notes,compactLegend:root.analysisType==="value-band"};
 }
 function modelFor(ctx){
   const id=ctx.id;
@@ -190,16 +196,19 @@ function png(ctx,model,style){
     else api.setStatus("PNG export failed. Try a smaller chart.",true);
   },"image/png");
 }
+function usePlotRenderer(ctx){
+  return Boolean(ctx.style||ctx.id===overlay||ctx.root.analysisType==="value-band");
+}
 export function exportEdited(id){
   const ctx=context(id);
-  if(!ctx||(!ctx.style&&id!==overlay))return false;
+  if(!ctx||!usePlotRenderer(ctx))return false;
   png(ctx,modelFor(ctx),ctx.style);return true;
 }
 export function renderEdited(canvas,target=canvas,size){
   if(!canvas?.id)return false;
   const ctx=context(canvas.id);
   if(!ctx)return false;
-  const enabled=Boolean(ctx.style||ctx.id===overlay);
+  const enabled=usePlotRenderer(ctx);
   canvas.parentElement?.classList.toggle("plot-custom",enabled);
   if(!enabled)return false;
   const model=modelFor(ctx);

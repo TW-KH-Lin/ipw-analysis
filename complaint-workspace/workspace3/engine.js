@@ -1,6 +1,7 @@
+import {buildValueBandCorrelation,bandTable} from "./value-band.js?v=184.1";
 import {installLab} from "./lab.js?v=184";
-// Dedicated v184 entry point based on the frozen v182 engine (ce1e083).
-import { installPlots, renderEdited, exportEdited } from './plots.js?v=184';
+// Dedicated v184.1 entry point based on the frozen v182 engine (ce1e083).
+import { installPlots, renderEdited, exportEdited } from './plots.js?v=184.1';
 import { productFamily } from '../workspace2/report-import/report-parser.js?v=3';
 import { machineForRegion } from '../workspace2/complaint-region.js?v=4';
 import { renderLabelTableView } from '../workspace2/label-table-view.js?v=1';
@@ -9,7 +10,6 @@ import { buildCombinedDataset, commonRegionalParameters, compareRegionalWorkbook
 import { readPreference, writePreference, clearPreferences, setRememberSettings, rememberSettingsEnabled, datasetPreferenceKey } from "../local-preferences.js?v=1";
 import {
   buildCorrelation,
-  buildValueBandCorrelation,
   buildLotAssessment,
   buildOriginExport,
   buildOriginExportWide,
@@ -5957,7 +5957,7 @@ function renderCorrelationResult() {
       ${metric("R²", formatNumber(result.r===null?null:result.r*result.r,4))}
       ${metric("Slope", formatNumber(result.slope, 4))}
     </div>
-    ${valueBand?`<p class="result-note">Raw pooled pairs grouped by similar ${result.groupAxis.toUpperCase()} values · Band width ${formatNumber(result.bandWidth,4)} · Minimum ${formatInteger(result.minimumLots)} Lots per band. X and Y are averaged within each Lot first, then across Lots so every Lot contributes equally.</p>`:''}
+    ${valueBand?`<p class="result-note">Raw pooled pairs grouped by similar ${result.groupAxis.toUpperCase()} values · Band width ${formatNumber(result.bandWidth,4)} · Minimum ${formatInteger(result.minimumLots)} Lots per band. Equal weight per Lot. Vertical bars show ±1 sample SD across Lot means.</p>`:''}
     <div class="correlation-comparison-grid ${current.comparison?'has-comparison':''}">
       <article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(current.sourceLabel || state.source)}${current.selectedLot?` · Lot ${escapeHtml(current.selectedLot)}`:''}</h3><button id="export-correlation-png" class="command" type="button">Export PNG</button></div><canvas id="correlation-chart" aria-label="Primary matched-zone correlation scatter plot"></canvas></article>
       ${current.comparison?`<article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(current.comparison.sourceLabel)}${current.comparison.selectedLot?` · Lot ${escapeHtml(current.comparison.selectedLot)}`:''}</h3><button id="export-correlation-comparison-png" class="command" type="button">Export PNG</button></div><canvas id="correlation-comparison-chart" aria-label="Comparison matched-zone correlation scatter plot"></canvas></article>`:''}
@@ -5968,10 +5968,7 @@ function renderCorrelationResult() {
         <p>Blue: Primary · Orange: Comparison · Shared X and Y scales</p>
         <canvas id="correlation-overlay-chart" aria-label="Overlaid primary and comparison correlation plot"></canvas>
       </section>`:''}
-    <div class="table-wrap mini-table">${renderTable(valueBand?[
-      ["Value band","Lots N","Measurements N","Average X","Average Y","Status"],
-      ...displayPairs.slice(0,120).map(pair=>[`${formatNumber(pair.bandLower,4)} to ${formatNumber(pair.bandUpper,4)}`,pair.lotCount,pair.measurementN,pair.x,pair.y,pair.included?"Included":`Excluded: ${pair.exclusionReason}`])
-    ]:[
+    <div class="table-wrap mini-table">${renderTable(valueBand?bandTable(displayPairs.slice(0,120)):[
       ["Lot", "MR N", "Zone", "X", "Y", "Status"],
       ...displayPairs.slice(0, 80).map((pair) => [pair.lot, pair.batch, `Zone ${pair.zone}`, pair.x, pair.y, pair.included ? "Included" : `Excluded: ${pair.exclusionReason || "Extreme"}`])
     ])}</div>
@@ -6166,20 +6163,29 @@ function downloadAnalysisWorkbook() {
   }
   if (state.lastCorrelation) {
     const { xParameter, yParameter, result } = state.lastCorrelation;
+    const grouped=state.lastCorrelation.analysisType==="value-band";
     appendSheet(workbook, "Correlation_App", [
       ["X parameter", xParameter],
       ["Y parameter", yParameter],
       ["Data scope", state.lastCorrelation.scope],
-      ["Pair removal", state.lastCorrelation.removalMethod],
-      ["Removal value", state.lastCorrelation.removalValue],
-      ["Included pairs", result.rawN],
-      ["Excluded pairs", result.excludedN],
+      ...(grouped ? [
+        ["Group by",result.groupAxis.toUpperCase()],["Band width",result.bandWidth],
+        ["Minimum Lots",result.minimumLots],["Included bands",result.rawN],["Excluded bands",result.excludedN],
+        ["Y SD","Sample SD across Lot means within each band"]
+      ] : [
+        ["Pair removal", state.lastCorrelation.removalMethod],
+        ["Removal value", state.lastCorrelation.removalValue],
+        ["Included pairs", result.rawN],
+        ["Excluded pairs", result.excludedN]
+      ]),
       ["Pearson r", result.r],
       ["Slope", result.slope],
       ["Intercept", result.intercept],
       [],
-      ["Lot", "MR N", "Zone", "X value", "Y value", "Status"],
-      ...result.pairs.map((pair) => [pair.lot, pair.batch, `Zone ${pair.zone}`, pair.x, pair.y, pair.included ? "Included" : `Excluded: ${pair.exclusionReason || "Extreme"}`])
+      ...(grouped ? bandTable(result.pairs) : [
+        ["Lot", "MR N", "Zone", "X value", "Y value", "Status"],
+        ...result.pairs.map((pair) => [pair.lot, pair.batch, `Zone ${pair.zone}`, pair.x, pair.y, pair.included ? "Included" : `Excluded: ${pair.exclusionReason || "Extreme"}`])
+      ])
     ]);
   }
   if (state.lastAssessment) {

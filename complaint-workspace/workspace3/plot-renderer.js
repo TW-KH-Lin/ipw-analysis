@@ -110,13 +110,14 @@ export function render(canvas, model, style={}, size) {
     top+=fs+5;
   } else if(style.legend!==false) {
     const labels=shown.filter(t=>t.label);
-    const cols=Math.max(1,Math.min(labels.length,Math.floor((width-10)/(small?122:158))));
+    const cols=Math.max(1,Math.min(labels.length,Math.floor((width-10)/(small?(model.compactLegend?90:122):158))));
     const rows=Math.ceil(labels.length/cols);
     const slot=(width-12)/cols;
     labels.forEach((t,i)=>{
       const x=8+(i%cols)*slot,y=top+fs+3+Math.floor(i/cols)*(fs+6);
       c.fillStyle=c.strokeStyle=t.color;c.lineWidth=t.width||2.5;
       if(t.kind==="bar") c.fillRect(x,y-9,15,9);
+      else if(t.kind==="error")errorBar(c,x+8,y-10,y+2);
       else if(t.kind==="points"){c.beginPath();c.arc(x+8,y-4,3,0,Math.PI*2);c.fill();}
       else {c.setLineDash(dash[t.pattern]||[]);c.beginPath();c.moveTo(x,y-4);c.lineTo(x+17,y-4);c.stroke();c.setLineDash([]);}
       text(t.label,x+22,y,"left",fs-1,false,slot-28);
