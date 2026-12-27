@@ -1,4 +1,4 @@
-import {render, inputValue} from "./plot-renderer.js?v=184.1";
+import {render, inputValue} from "./plot-renderer.js?v=184.2";
 
 let api;
 const plots=new WeakMap();
@@ -164,7 +164,8 @@ function scatter({id,root}){
     const name=multi?roles[i]+" · ":"";
     const band=s.analysisType==="value-band";
     if(band){
-      notes.push(s.sourceLabel, "Bands "+data.rawN+" · Pearson r "+fmt(data.r)+" · Slope "+fmt(data.slope)+" · Excluded "+data.excludedN);
+      notes.push(s.sourceLabel,data.methodLabel+" · "+data.groupAxis.toUpperCase()+" band width "+data.bandWidth,"Bands "+data.rawN+" · Pearson r "+fmt(data.r)+" · Slope "+fmt(data.slope)+" · Excluded "+data.excludedN);
+      traces.push({id:"x-sd",label:"X ±1 SD",kind:"error",horizontal:true,color:"#be631e",width:1.6,data:data.included});
       traces.push({id:"y-sd",label:"Y ±1 SD",kind:"error",color:"#4179a6",width:1.6,data:data.included});
     }else notes.push(name+(structured?s.method+" · "+s.unit:(s.sourceLabel||"")+(s.selectedLot?" · Lot "+s.selectedLot:""))+"   r "+fmt(data.r));
     const points={id:"points"+i,label:name+"Points",color:band?"#075d59":colors[i],kind:"points",opacity:band?1:.6,data:structured?s.points:data.included};
@@ -175,7 +176,7 @@ function scatter({id,root}){
   const {extentX,extentY}=api.correlationSharedExtents(root);
   const points=traces.filter(t=>t.kind==="points").flatMap(t=>t.data);
   const suffix=structured&&root.unit?.includes("residual")?" (residual)":"";
-  const x={...axis("X",root.xParameter+suffix,...extent(points.map(p=>p.x))),...extentX};
+  const x={...axis("X",root.xParameter+suffix,...extent(points.flatMap(p=>[p.x,p.xLow,p.xHigh]))),...extentX};
   const y={...axis("Y",root.yParameter+suffix,...extent(points.flatMap(p=>[p.y,p.low,p.high]))),...extentY};
   return {title:y.label+" vs "+x.label,axes:{x,y},traces,notes,compactLegend:root.analysisType==="value-band"};
 }

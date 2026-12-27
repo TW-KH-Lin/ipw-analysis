@@ -1,7 +1,7 @@
 {
   "id": "./index.html",
-  "name": "IPW Analysis v184.1",
-  "short_name": "IPW v184.1",
+  "name": "IPW Analysis v184.2",
+  "short_name": "IPW v184.2",
   "description": "Local complaint report labeling and IPW parameter analysis.",
   "start_url": "./index.html",
   "scope": "./",

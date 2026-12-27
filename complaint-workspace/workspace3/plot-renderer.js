@@ -110,13 +110,14 @@ export function render(canvas, model, style={}, size) {
     top+=fs+5;
   } else if(style.legend!==false) {
     const labels=shown.filter(t=>t.label);
-    const cols=Math.max(1,Math.min(labels.length,Math.floor((width-10)/(small?(model.compactLegend?90:122):158))));
+    const cols=small&&model.compactLegend&&labels.length===4?2:Math.max(1,Math.min(labels.length,Math.floor((width-10)/(small?(model.compactLegend?90:122):158))));
     const rows=Math.ceil(labels.length/cols);
     const slot=(width-12)/cols;
     labels.forEach((t,i)=>{
       const x=8+(i%cols)*slot,y=top+fs+3+Math.floor(i/cols)*(fs+6);
       c.fillStyle=c.strokeStyle=t.color;c.lineWidth=t.width||2.5;
       if(t.kind==="bar") c.fillRect(x,y-9,15,9);
+      else if(t.kind==="error"&&t.horizontal)horizontalErrorBar(c,x+1,x+15,y-4);
       else if(t.kind==="error")errorBar(c,x+8,y-10,y+2);
       else if(t.kind==="points"){c.beginPath();c.arc(x+8,y-4,3,0,Math.PI*2);c.fill();}
       else {c.setLineDash(dash[t.pattern]||[]);c.beginPath();c.moveTo(x,y-4);c.lineTo(x+17,y-4);c.stroke();c.setLineDash([]);}
@@ -179,6 +180,8 @@ export function render(canvas, model, style={}, size) {
         if(t.values)text(p.y.toFixed(2),x(p.x),Y(p.y)-5,"center",fs-1,true,Math.max(10,x2-x1),ink);
         c.fillStyle=t.color;
       }
+    } else if(t.kind==="error"&&t.horizontal){
+      for(const p of t.data) if(Number.isFinite(p.xLow)&&Number.isFinite(p.xHigh))horizontalErrorBar(c,x(p.xLow),x(p.xHigh),Y(p.y));
     } else if(t.kind==="error"){
       for(const p of t.data) if(Number.isFinite(p.low)&&Number.isFinite(p.high))errorBar(c,x(p.x),Y(p.low),Y(p.high));
     } else if(t.kind==="points"){
@@ -213,6 +216,12 @@ export function render(canvas, model, style={}, size) {
     c.restore();
   }
   c.restore();c.lineWidth=1.5;c.strokeStyle=ink;c.strokeRect(left,top,w,h);
+}
+
+function horizontalErrorBar(ctx,x1,x2,y){
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);
+  for(const x of [x1,x2]){ctx.moveTo(x,y-4);ctx.lineTo(x,y+4);}
+  ctx.stroke();
 }
 
 function errorBar(ctx,x,y1,y2){

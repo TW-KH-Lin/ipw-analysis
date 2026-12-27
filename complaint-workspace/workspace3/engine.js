@@ -1,7 +1,7 @@
-import {buildValueBandCorrelation,bandTable} from "./value-band.js?v=184.1";
+import {buildValueBandCorrelation,bandTable} from "./value-band.js?v=184.2";
 import {installLab} from "./lab.js?v=184";
-// Dedicated v184.1 entry point based on the frozen v182 engine (ce1e083).
-import { installPlots, renderEdited, exportEdited } from './plots.js?v=184.1';
+// Dedicated v184.2 entry point based on the frozen v182 engine (ce1e083).
+import { installPlots, renderEdited, exportEdited } from './plots.js?v=184.2';
 import { productFamily } from '../workspace2/report-import/report-parser.js?v=3';
 import { machineForRegion } from '../workspace2/complaint-region.js?v=4';
 import { renderLabelTableView } from '../workspace2/label-table-view.js?v=1';
@@ -175,7 +175,7 @@ function registerOfflineApp() {
 }
 
 const REMEMBERED_CONTROLS = [
-  "correlation-analysis", "correlation-band-axis", "correlation-band-width", "correlation-band-min-lots", "correlation-method", "correlation-compare", "correlation-min-n", "correlation-coverage", "correlation-min-regions", "correlation-expected-regions",
+  "correlation-analysis", "correlation-band-method", "correlation-band-axis", "correlation-band-width", "correlation-band-min-lots", "correlation-method", "correlation-compare", "correlation-min-n", "correlation-coverage", "correlation-min-regions", "correlation-expected-regions",
   "reference-temperature", "reference-humidity",
   "summary-parameter", "gaussian-worksheet", "gaussian-compare-worksheet", "gaussian-data-scope", "gaussian-compare-data-scope", "gaussian-compare2-data-scope", "gaussian-parameter", "gaussian-compare-parameter", "gaussian-method", "gaussian-bin-width", "gaussian-start", "gaussian-end", "gaussian-compare-bin-width", "gaussian-compare-start", "gaussian-compare-end", "gaussian-initial-means", "gaussian-compare-initial-means", "gaussian-compare2-initial-means", "gaussian-extreme-sigma", "gaussian-extreme-side", "gaussian-zone-distributions",
   "trend-parameter", "period-parameter", "period-mode", "period-plot", "period-lot", "period-lot-b",
@@ -541,7 +541,7 @@ function bindEvents() {
     syncCorrelationComparisonControls();
     invalidateCorrelation();
   });
-  ["correlation-band-axis","correlation-band-width","correlation-band-min-lots"].forEach(id=>byId(id).addEventListener("input",invalidateCorrelation));
+  ["correlation-band-method","correlation-band-axis","correlation-band-width","correlation-band-min-lots"].forEach(id=>byId(id).addEventListener("input",invalidateCorrelation));
   ["correlation-method", "correlation-compare", "correlation-min-n", "correlation-coverage", "correlation-min-regions", "correlation-expected-regions"].forEach(id => {
     byId(id).addEventListener("input", () => {
       syncStructuredCorrelationControls(false);
@@ -2177,7 +2177,7 @@ function populateWorkbookControls() {
   if (byId("correlation-x").options.length > 1) byId("correlation-x").value = secondParameter;
   if (byId("zone-profile-parameter-b").options.length > 1 && byId("zone-profile-parameter-b").value === byId("zone-profile-parameter-a").value) byId("zone-profile-parameter-b").value = secondParameter;
   enableControls([
-    "correlation-analysis", "correlation-band-axis", "correlation-band-width", "correlation-band-min-lots", "correlation-method", "correlation-compare", "correlation-min-n", "correlation-coverage", "correlation-min-regions", "correlation-expected-regions",
+    "correlation-analysis", "correlation-band-method", "correlation-band-axis", "correlation-band-width", "correlation-band-min-lots", "correlation-method", "correlation-compare", "correlation-min-n", "correlation-coverage", "correlation-min-regions", "correlation-expected-regions",
     "filter-mode",
     "classification-keyword",
     "limit-lot-period",
@@ -5742,11 +5742,11 @@ async function createCorrelation() {
     if(scope==='single')throw new Error('Cross-lot value-band correlation requires All lots or Filtered data.');
     const sourceId=byId('correlation-source').value||'all';
     const rows=correlationRowsFor(sourceId,'');
-    const result=buildValueBandCorrelation(state.headers,rows,xParameter,yParameter,byId('correlation-scope').value,byId('correlation-band-axis').value,requiredNumber('correlation-band-width'),requiredNumber('correlation-band-min-lots'));
+    const result=buildValueBandCorrelation(state.headers,rows,xParameter,yParameter,byId('correlation-scope').value,byId('correlation-band-axis').value,requiredNumber('correlation-band-width'),requiredNumber('correlation-band-min-lots'),byId('correlation-band-method').value);
     const sourceLabel=combinedContext.active?(byId('correlation-source').selectedOptions[0]?.textContent||state.source):`${state.workbookName} · ${state.source}`;
     state.lastCorrelation={analysisType:'value-band',xParameter,yParameter,scope,result,sourceId,sourceLabel,selectedLot:'',comparison:null};
     renderCorrelationResult();
-    setStatus(`Cross-lot value-band correlation: ${formatInteger(result.rawSourceN)} Raw pooled pairs averaged into ${formatInteger(result.rawN)} eligible bands.`,false,true);
+    setStatus(`Cross-lot value-band correlation: ${formatInteger(result.rawSourceN-result.skipped)} paired readings grouped into ${formatInteger(result.rawN)} eligible bands.`,false,true);
     return;
   }
   const removalMethod = byId("correlation-outliers").value;
@@ -5957,7 +5957,7 @@ function renderCorrelationResult() {
       ${metric("R²", formatNumber(result.r===null?null:result.r*result.r,4))}
       ${metric("Slope", formatNumber(result.slope, 4))}
     </div>
-    ${valueBand?`<p class="result-note">Raw pooled pairs grouped by similar ${result.groupAxis.toUpperCase()} values · Band width ${formatNumber(result.bandWidth,4)} · Minimum ${formatInteger(result.minimumLots)} Lots per band. Equal weight per Lot. Vertical bars show ±1 sample SD across Lot means.</p>`:''}
+    ${valueBand?`<p class="result-note">${result.methodLabel} · ${result.groupAxis.toUpperCase()} bands of ${formatNumber(result.bandWidth,4)} · ≥${formatInteger(result.minimumLots)} Lots. X and Y show ±1 sample SD across ${result.unit}.${result.skipped?" Skipped "+formatInteger(result.skipped)+" pairs missing required IDs.":""}</p>`:''}
     <div class="correlation-comparison-grid ${current.comparison?'has-comparison':''}">
       <article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(current.sourceLabel || state.source)}${current.selectedLot?` · Lot ${escapeHtml(current.selectedLot)}`:''}</h3><button id="export-correlation-png" class="command" type="button">Export PNG</button></div><canvas id="correlation-chart" aria-label="Primary matched-zone correlation scatter plot"></canvas></article>
       ${current.comparison?`<article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(current.comparison.sourceLabel)}${current.comparison.selectedLot?` · Lot ${escapeHtml(current.comparison.selectedLot)}`:''}</h3><button id="export-correlation-comparison-png" class="command" type="button">Export PNG</button></div><canvas id="correlation-comparison-chart" aria-label="Comparison matched-zone correlation scatter plot"></canvas></article>`:''}
@@ -6171,7 +6171,8 @@ function downloadAnalysisWorkbook() {
       ...(grouped ? [
         ["Group by",result.groupAxis.toUpperCase()],["Band width",result.bandWidth],
         ["Minimum Lots",result.minimumLots],["Included bands",result.rawN],["Excluded bands",result.excludedN],
-        ["Y SD","Sample SD across Lot means within each band"]
+        ["Averaging method",result.methodLabel],["Skipped pairs missing IDs",result.skipped],
+        ["X and Y SD","Sample SD across "+result.unit+" within each band"]
       ] : [
         ["Pair removal", state.lastCorrelation.removalMethod],
         ["Removal value", state.lastCorrelation.removalValue],
@@ -6594,7 +6595,7 @@ function syncStructuredCorrelationControls(refreshParameters = true) {
   const valueBand = byId("correlation-analysis").value === "value-band";
   byId("correlation-structured-settings").hidden = !structured;
   byId("correlation-value-band-settings").hidden = !valueBand;
-  ["correlation-band-axis","correlation-band-width","correlation-band-min-lots"].forEach(id=>{byId(id).disabled=!valueBand;});
+  ["correlation-band-method","correlation-band-axis","correlation-band-width","correlation-band-min-lots"].forEach(id=>{byId(id).disabled=!valueBand;});
   const singleScope=byId('correlation-data-scope').querySelector('option[value="single"]');
   if(singleScope)singleScope.disabled=structured||valueBand;
   if((structured||valueBand)&&byId('correlation-data-scope').value==='single')byId('correlation-data-scope').value='filtered';
