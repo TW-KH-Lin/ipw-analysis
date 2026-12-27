@@ -4,32 +4,32 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="IPW Analysis · v184.2">
+    <meta name="apple-mobile-web-app-title" content="IPW Analysis · v184.3">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#102739">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
-    <title>IPW Analysis · v184.2</title>
+    <title>IPW Analysis · v184.3</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="../icons/ipw-180.png">
     <link rel="apple-touch-icon" href="../icons/ipw-180.png">
     <link rel="stylesheet" href="../iphone.css?v=27">
     <link rel="stylesheet" href="../workspace/workspace.css?v=2">
     <link rel="stylesheet" href="../workspace2/workspace2.css?v=53">
-    <link rel="stylesheet" href="studio.css?v=184.2">
+    <link rel="stylesheet" href="studio.css?v=184.3">
     <script defer src="../vendor/xlsx.full.min.js"></script>
     <script defer src="../vendor/exceljs.min.js"></script>
-    <script type="module" src="./engine.js?v=184.2"></script>
+    <script type="module" src="./engine.js?v=184.3"></script>
     <script type="module" src="../workspace2/complaint-context.js?v=6"></script>
     <script type="module" src="../foldable-ui.js?v=7"></script>
     <script src="../workspace2/report-import/vendor/pdf.min.js"></script>
     <script type="module" src="../workspace2/complaint-label-import.js?v=13"></script>
-    <script type="module" src="studio.js?v=184.2"></script>
+    <script type="module" src="studio.js?v=184.3"></script>
 </head>
   <body class="is-empty">
     <aside id="rail" aria-label="Workspace">
       <div class="brand">
         <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#50dfc9"/><path d="M7 21V13m6 11V8m6 13V11m6 8v-5" stroke="#103043" stroke-width="3" stroke-linecap="round"/></svg>
-        IPW Analysis <small>v184.2</small>
+        IPW Analysis <small>v184.3</small>
         <button id="close-menu" type="button" aria-label="Close menu"><i data-icon="close"></i></button>
       </div>
       <nav id="tools" aria-label="Tools"></nav>
@@ -104,17 +104,6 @@
         <p id="classification-keyword-count" class="classification-status" role="status"></p>
       </section>
 
-      <section id="filter-options-panel" class="filter-options-panel" hidden>
-        <div class="filter-options-heading">
-          <strong id="filter-options-title">Lots</strong>
-          <div class="compact-actions">
-            <button id="select-all-filters" type="button">All</button>
-            <button id="clear-all-filters" type="button">None</button>
-          </div>
-        </div>
-        <div id="filter-options" class="choice-grid"></div>
-      </section>
-
       <section class="filter-options-panel" aria-label="Lot period">
         <label class="choice-row"><input id="limit-lot-period" type="checkbox" disabled>Limit to period</label>
         <div id="lot-period-fields" class="form-grid" hidden>
@@ -123,6 +112,25 @@
         </div>
         <p id="lot-period-status" class="classification-status" role="status">All selected lots; no date limit.</p>
       </section>
+
+      <details id="mean-group-panel" class="filter-options-panel" hidden>
+        <summary>Mean groups <span id="mean-group-count"></span></summary>
+        <div class="form-grid mean-group-fields">
+          <label>Group by parameter<select id="mean-group-parameter" disabled></select></label>
+          <label>Mean group cutoffs<input id="summary-mean-cutoffs" autocomplete="off" placeholder="e.g. 5, 20" disabled></label>
+          <button id="apply-summary-mean-groups" class="command primary" type="button" disabled>Apply mean groups</button>
+          <button id="clear-summary-mean-groups" class="command" type="button" disabled>Clear groups</button>
+        </div>
+        <p class="classification-status">Separate cutoffs with commas. Uses Lot means in the selected production period.</p>
+        <p id="mean-pending" hidden>Apply to update the groups below.</p>
+        <output id="summary-mean-group-status" aria-live="polite"></output>
+        <div id="summary-mean-group-overview"></div>
+        <div id="mean-save-row" class="form-grid" hidden>
+          <label>Group name<input id="mean-group-name" maxlength="80" autocomplete="off" placeholder="Name the selected Lots"></label>
+          <button id="save-mean-selection" class="command" type="button">Save Lot group</button>
+          <output id="mean-save-status" aria-live="polite"></output>
+        </div>
+      </details>
 
       <details id="lot-range-panel" class="filter-options-panel" hidden>
         <summary>Lot range groups</summary>
@@ -141,6 +149,27 @@
         </div>
         <p id="lot-range-status" class="classification-status" role="status"></p>
       </details>
+
+      <details id="lab-groups" class="filter-options-panel" hidden>
+        <summary>Saved Lot groups</summary>
+        <div class="form-grid">
+          <label>Lot group<select id="lab-manage"></select></label>
+          <button id="lab-use" type="button" class="command">Use as filtered lots</button>
+          <button id="lab-delete" type="button" class="command">Delete group</button>
+        </div>
+        <p id="lab-group-status" class="classification-status" role="status"></p>
+      </details>
+
+      <section id="filter-options-panel" class="filter-options-panel" hidden>
+        <div class="filter-options-heading">
+          <strong id="filter-options-title">Lots</strong>
+          <div class="compact-actions">
+            <button id="select-all-filters" type="button">All</button>
+            <button id="clear-all-filters" type="button">None</button>
+          </div>
+        </div>
+        <div id="filter-options" class="choice-grid"></div>
+      </section>
 
       <div class="local-workbook-action">
         <button id="load-local-workbook" class="command" type="button">Load Test.xlsx from Mac</button>
@@ -206,13 +235,6 @@
           <h2>Summary</h2>
           <label>Parameter<select id="summary-parameter" disabled></select></label>
         </div>
-        <div class="summary-mean-controls">
-          <label>Mean group cutoffs<input id="summary-mean-cutoffs" autocomplete="off" inputmode="decimal" placeholder="e.g. 80, 90, 100" disabled><small>Comma-separated boundaries. Grouping uses Lots within the selected production period.</small></label>
-          <button id="apply-summary-mean-groups" class="command" type="button" disabled>Apply mean groups</button>
-          <button id="clear-summary-mean-groups" class="command" type="button" disabled>Clear groups</button>
-          <output id="summary-mean-group-status" aria-live="polite">No mean groups applied.</output>
-        </div>
-        <div id="summary-mean-group-overview"></div>
         <div id="summary-table" class="table-wrap"></div>
         <div class="section-heading">
           <h2>Lot parameter viewer</h2>

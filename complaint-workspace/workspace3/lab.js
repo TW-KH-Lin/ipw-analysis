@@ -41,9 +41,15 @@ export function installLab(api) {
     writePreference(key,data);
     return JSON.stringify(readPreference(key))===JSON.stringify(data);
   }
-  function addOptions(select,sheet){
+  function addOptions(select,sheet,includeMeans=false){
     const previous=select.value;
     select.querySelectorAll("[data-picked]").forEach(o=>o.remove());
+    if(includeMeans)for(const g of state.summaryMeanGroups){
+      if(!g.members.size)continue;
+      const option=new Option("Mean group · "+g.label,"mean-group:"+g.index);
+      option.dataset.picked="true";
+      select.add(option);
+    }
     for(const g of store(sheet).groups.values()){
       const option=new Option((g.temporary?"Session · ":"Group · ")+g.name,g.id);
       option.dataset.picked="true";
@@ -52,11 +58,14 @@ export function installLab(api) {
     if([...select.options].some(o=>o.value===previous))select.value=previous;
   }
   function groupRows(id,sheet,headers,rows,unwrap=r=>r){
-    const g=store(sheet).groups.get(id),column=headerIndex(headers,"Lot");
+    const g=id.startsWith("mean-group:")?state.summaryMeanGroups.find(g=>id==="mean-group:"+g.index):store(sheet).groups.get(id);
+    const column=headerIndex(headers,"Lot");
     if(!g)throw Error("Choose a group saved for this worksheet.");
-    return rows.filter(r=>g.lots.has(text(unwrap(r)[column])));
+    const lots=g.members||g.lots;
+    return rows.filter(r=>lots.has(text(unwrap(r)[column])));
   }
   function name(id){
+    if(id.startsWith("mean-group:"))return state.summaryMeanGroups.find(g=>id==="mean-group:"+g.index)?.label||"Mean group";
     for(const {groups} of sets.values())if(groups.has(id))return groups.get(id).name;
     return "Lot group";
   }
@@ -75,24 +84,29 @@ export function installLab(api) {
     return id;
   }
   function save(label,lots,sheet){
-    group(label,lots,sheet,false);
+    const id=group(label,lots,sheet,false);
     const stored=persist(sheet);
     options();
+    if(sheet===state.source){
+      $("lab-manage").value=id;
+      groupStatus();
+    }
     return stored?"Saved locally":"Available for this session";
   }
   function options(){
     api.syncGaussianLotChoices();
-    addOptions($("correlation-data-scope"),state.source);
-    addOptions($("lab-corr-group"),state.source);
+    addOptions($("correlation-data-scope"),state.source,true);
+    addOptions($("lab-corr-group"),state.source,true);
     api.syncCorrelationComparisonControls();
     const entries=[["filtered","Filtered lots"],["labelled","Labelled lots"],["complaints","Complaint lots"],
-      ...state.summaryMeanGroups.map(g=>["mean:"+g.index,g.label]),
+      ...state.summaryMeanGroups.filter(g=>g.members.size).map(g=>["mean:"+g.index,g.label]),
       ...api.savedLotRanges().map(r=>["range:"+r.id,r.name]),
       ...[...store().groups.values()].map(g=>[g.id,g.name])];
     fill("lab-target",[...entries,["manual","Enter Lot numbers"]],$("lab-target").value);
     fill("lab-ref",[["rest","Remaining lots"],...entries,["manual","Enter Lot numbers"]],$("lab-ref").value);
     fill("lab-scope",[["all","All lots"],...entries],$("lab-scope").value);
-    fill("lab-manage",[...store().groups.values()].map(g=>[g.id,g.name]));
+    fill("lab-manage",[...store().groups.values()].map(g=>[g.id,(g.temporary?"Session · ":"")+g.name]),$("lab-manage").value);
+    groupStatus();
     $("lab-groups").hidden=!store().groups.size;
     for(const k of ["target","ref"])$("lab-"+k+"-list").hidden=$("lab-"+k).value!=="manual";
   }
@@ -215,13 +229,24 @@ export function installLab(api) {
     <div class="lab-row"><input id="lab-ref-list" aria-label="Reference Lots" placeholder="Reference Lot numbers" hidden>
     <input id="lab-target-list" aria-label="Target Lots" placeholder="Target Lot numbers" hidden></div>
     <p>One mean per Lot · Select target Lots in Dataset & filters or enter Lot numbers.</p>
-    <details id="lab-groups" hidden><summary>Manage Lot groups</summary><div class="lab-row">${field("lab-manage","Group")}${button("lab-delete","Delete group")}</div></details>
     <div id="screen-output"></div></div>`;
   $("change-panel").innerHTML=`<div class="lab-card"><div class="lab-row">
     ${field("lab-param","Parameter")}${field("lab-scope","Data scope")}
     <label>Track<select id="lab-metric"><option value="mean">Lot mean</option><option value="sd">Within-Lot σ</option></select></label>
     <label>Baseline Lots<input id="lab-baseline" type="number" step="1" min="2" value="10"></label>
     ${button("run-change","Detect change",true)}</div><div id="change-output"></div></div>`;
+  function groupStatus(){
+    const group=store().groups.get($("lab-manage").value);
+    const n=group?api.eligibleLots().filter(l=>group.lots.has(l)).length:0;
+    $("lab-group-status").textContent=group?n+" of "+group.lots.size+" Lots in the selected period.":"";
+    return n;
+  }
+  $("lab-manage").onchange=groupStatus;
+  on("lab-use",()=>{
+    if(!groupStatus())throw Error("No Lots in this group match the selected period.");
+    const group=store().groups.get($("lab-manage").value);
+    api.applySavedLotGroup(group);
+  });
   on("lab-delete",()=>{
     if(!confirm("Delete this Lot group?"))return;
     store().groups.delete($("lab-manage").value);
@@ -339,7 +364,7 @@ export function installLab(api) {
   function bindGaussian(result){
     attachSelection(result,{api,lock,useSheet,screenGroups,$,on,fmt,esc,button,field,table,cells,fill,save,csv,gaussian,assessment,correlation});
   }
-  return {refresh,options,bindGaussian,groupRows,addOptions,name};
+  return {refresh,options,bindGaussian,groupRows,addOptions,name,save};
 }
 
 function boxes(r){

@@ -1,6 +1,6 @@
 import {buildValueBandCorrelation,bandTable} from "./value-band.js?v=184.2";
-import {installLab} from "./lab.js?v=184";
-// Dedicated v184.2 entry point based on the frozen v182 engine (ce1e083).
+import {installLab} from "./lab.js?v=184.3";
+// Dedicated v184.3 entry point based on the frozen v182 engine (ce1e083).
 import { installPlots, renderEdited, exportEdited } from './plots.js?v=184.2';
 import { productFamily } from '../workspace2/report-import/report-parser.js?v=3';
 import { machineForRegion } from '../workspace2/complaint-region.js?v=4';
@@ -114,6 +114,7 @@ const state = {
   assessmentBatchQuery: "",
   assessmentSecondaryBatchQuery: "",
   summaryMeanCutoffs: [],
+  meanGroupParameter: "",
   summaryMeanSelectedGroups: new Set(),
   summaryMeanGroups: [],
   equalReferenceLots: new Set(),
@@ -177,7 +178,7 @@ function registerOfflineApp() {
 const REMEMBERED_CONTROLS = [
   "correlation-analysis", "correlation-band-method", "correlation-band-axis", "correlation-band-width", "correlation-band-min-lots", "correlation-method", "correlation-compare", "correlation-min-n", "correlation-coverage", "correlation-min-regions", "correlation-expected-regions",
   "reference-temperature", "reference-humidity",
-  "summary-parameter", "gaussian-worksheet", "gaussian-compare-worksheet", "gaussian-data-scope", "gaussian-compare-data-scope", "gaussian-compare2-data-scope", "gaussian-parameter", "gaussian-compare-parameter", "gaussian-method", "gaussian-bin-width", "gaussian-start", "gaussian-end", "gaussian-compare-bin-width", "gaussian-compare-start", "gaussian-compare-end", "gaussian-initial-means", "gaussian-compare-initial-means", "gaussian-compare2-initial-means", "gaussian-extreme-sigma", "gaussian-extreme-side", "gaussian-zone-distributions",
+  "summary-parameter", "mean-group-parameter", "gaussian-worksheet", "gaussian-compare-worksheet", "gaussian-data-scope", "gaussian-compare-data-scope", "gaussian-compare2-data-scope", "gaussian-parameter", "gaussian-compare-parameter", "gaussian-method", "gaussian-bin-width", "gaussian-start", "gaussian-end", "gaussian-compare-bin-width", "gaussian-compare-start", "gaussian-compare-end", "gaussian-initial-means", "gaussian-compare-initial-means", "gaussian-compare2-initial-means", "gaussian-extreme-sigma", "gaussian-extreme-side", "gaussian-zone-distributions",
   "trend-parameter", "period-parameter", "period-mode", "period-plot", "period-lot", "period-lot-b",
   "zone-profile-data-scope", "zone-profile-parameter-a", "zone-profile-parameter-b",
   "period-a-start", "period-a-end", "period-b-start", "period-b-end", "period-c-start", "period-c-end",
@@ -481,12 +482,10 @@ function bindEvents() {
   ["assessment-monitor", "assessment-outlier", "assessment-mu", "assessment-sigma"].forEach((id) => {
     byId(id).addEventListener("input", invalidateAssessment);
   });
-  byId("summary-parameter").addEventListener("change", () => {
-    resetMeanGroupLotFilter();
-    clearGaussianMeanGroupScopes();
-    invalidateAnalyses();
-    renderCurrentData();
-  });
+  byId("summary-parameter").addEventListener("change", renderSummaryTable);
+  byId("mean-group-parameter").addEventListener("change", syncMeanDraft);
+  byId("summary-mean-cutoffs").addEventListener("input", syncMeanDraft);
+  byId("save-mean-selection").addEventListener("click",()=>runAction(saveMeanSelection));
   byId("apply-summary-mean-groups").addEventListener("click",()=>runAction(applySummaryMeanGroups));
   byId("clear-summary-mean-groups").addEventListener("click",clearSummaryMeanGroups);
   byId("summary-mean-cutoffs").addEventListener("keydown",event=>{if(event.key==='Enter'){event.preventDefault();runAction(applySummaryMeanGroups);}});
@@ -693,7 +692,7 @@ async function activateCombinedAnalysis() {
   const {headers,rows,origins}=buildCombinedDataset(sources);
   combinedContext.active=true;combinedContext.selectedIds=ids;combinedContext.origins=origins;
   state.workbookName=`Combined_${entries.map(entry=>entry.file.name.replace(/\.[^.]+$/,'')).join('_')}`;
-  resetMeanGroupLotFilter();
+  resetMeanGrouping();
   resetLotRangeSelection();
   state.source='Combined comparison';state.headers=headers;state.rows=rows;state.sourceLocations=new Map();state.sourceColumns=[];state.generatedClean=false;
   state.dataLabels=[];state.newLotImport=null;state.lastBuild=null;
@@ -759,7 +758,7 @@ function syncCorrelationSourceChoices() {
 function syncCorrelationComparisonControls() {
   const structured=byId('correlation-analysis').value==='structured',valueBand=byId('correlation-analysis').value==='value-band';
   const single=byId('correlation-data-scope').value==='single'&&!structured;
-  const canCompareGroup=!structured&&!valueBand&&byId("correlation-data-scope").value.startsWith("picked:")&&!byId("correlation-compare-source").value;
+  const canCompareGroup=!structured&&!valueBand&&isLotGroupScope(byId("correlation-data-scope").value)&&!byId("correlation-compare-source").value;
   byId("lab-corr-field").hidden=!canCompareGroup;
   if(!canCompareGroup)byId("lab-corr-group").value="";
   const primarySource=byId('correlation-source').value||'all',comparisonSource=byId('correlation-compare-source').value||'';
@@ -955,10 +954,7 @@ async function parseWorkbook(data, fileName) {
   state.equalReferenceLots.clear();
   state.assessmentBatchQuery = "";
   state.assessmentSecondaryBatchQuery = "";
-  state.summaryMeanCutoffs = [];
-  resetMeanGroupLotFilter();
-  clearGaussianMeanGroupScopes();
-  byId("summary-mean-cutoffs").value = "";
+  resetMeanGrouping();
   state.lastBuild = null;
   state.gaussianSnapshots = [];
   state.gaussianExtremeExports = [];
@@ -1029,8 +1025,7 @@ async function selectSource(sheetName) {
   const source = prepareSource(sheetName);
   if (state.source !== sheetName) {
     resetLotRangeSelection();
-    resetMeanGroupLotFilter();
-    clearGaussianMeanGroupScopes();
+    resetMeanGrouping();
     state.assessmentBatchQuery = "";
     state.assessmentSecondaryBatchQuery = "";
     state.equalReferenceLots.clear();
@@ -2157,6 +2152,7 @@ function populateWorkbookControls() {
   fillSelect(byId("label-lot"), state.lots, byId("label-lot").value || state.lots[0]);
   [
     "summary-parameter",
+    "mean-group-parameter",
     "generated-summary-parameter",
     "gaussian-parameter",
     "trend-parameter",
@@ -2202,6 +2198,7 @@ function populateWorkbookControls() {
     "label-notes",
     "save-data-label",
     "summary-parameter",
+    "mean-group-parameter",
     "summary-mean-cutoffs",
     "apply-summary-mean-groups",
     "clear-summary-mean-groups",
@@ -2342,6 +2339,7 @@ function renderCurrentData() {
   if (!state.headers.length) return;
   syncLotRangeControls();
   syncAssessmentLots();
+  renderMeanGroups();
   renderSummaryTable();
   renderDataMetrics();
   refreshPeriodLotChoices();
@@ -2746,86 +2744,120 @@ function resetMeanGroupLotFilter() {
   if (mode.value === "lots") mode.value = "all";
 }
 
-function clearGaussianMeanGroupScopes() {
-  for (const id of ["gaussian-data-scope", "gaussian-compare-data-scope", "gaussian-compare2-data-scope"]) {
-    const select = byId(id);
-    if (select.value.startsWith("mean-group:")) select.selectedIndex = 0;
+function resetMeanGrouping() {
+  resetMeanGroupLotFilter();
+  state.summaryMeanCutoffs=[];
+  state.summaryMeanGroups=[];
+  state.meanGroupParameter="";
+  byId("summary-mean-cutoffs").value="";
+  byId("mean-group-name").value="";
+  for(const id of ["gaussian-data-scope","gaussian-compare-data-scope","gaussian-compare2-data-scope",
+    "correlation-data-scope","lab-corr-group","lab-ref","lab-target","lab-scope"]){
+    const select=byId(id);
+    if(select.value.startsWith("mean-group:")||select.value.startsWith("mean:"))select.selectedIndex=0;
   }
 }
 
-function renderSummaryTable() {
-  const parameter = byId("summary-parameter").value || state.parameters[0];
-  const cutoffs=state.summaryMeanCutoffs;
-  state.summaryMeanGroups = [];
-  if(!cutoffs.length){
-    byId("summary-mean-group-overview").innerHTML="";
-    byId("summary-mean-group-status").textContent="No mean groups applied.";
-    byId("summary-table").innerHTML = renderTable(buildSummaryRows(parameter), { empty: "No summary rows." });
-    return;
+function renderSummaryTable(){
+  const parameter=byId("summary-parameter").value||state.parameters[0];
+  const rows=buildSummaryRows(parameter);
+  if(state.summaryMeanGroups.length){
+    const labels=new Map();
+    for(const group of state.summaryMeanGroups)for(const lot of group.lots)labels.set(lot,group.range);
+    rows.forEach((row,i)=>row.splice(6,0,i?labels.get(text(row[0]))||"":"Mean group · "+state.meanGroupParameter));
   }
+  byId("summary-table").innerHTML=renderTable(rows,{empty:"No summary rows."});
+}
+
+function applySavedLotGroup(group){
+  resetMeanGroupLotFilter();
+  byId("filter-mode").value="lots";
+  state.filterSelections.lots=new Set(group.lots);
+  state.filterInitialized.lots=true;
+  invalidateAnalyses();
+  renderCurrentData();
+  setStatus("Filtered lots · "+group.name,false,true);
+}
+
+function syncMeanDraft(){
+  byId("mean-pending").hidden=!state.summaryMeanCutoffs.length ||
+    (byId("mean-group-parameter").value===state.meanGroupParameter &&
+    byId("summary-mean-cutoffs").value===state.summaryMeanCutoffs.join(", "));
+}
+
+function renderMeanGroups(){
+  const panel=byId("mean-group-panel"), overview=byId("summary-mean-group-overview");
+  panel.hidden=!state.parameters.length||headerIndex(state.headers,"Lot")<0;
+  if(state.meanGroupParameter&&!state.parameters.includes(state.meanGroupParameter))resetMeanGrouping();
+  syncMeanDraft();
+  const cutoffs=state.summaryMeanCutoffs,parameter=state.meanGroupParameter;
+  const selected=state.summaryMeanSelectedGroups;
+  const count=byId("mean-group-count"),status=byId("summary-mean-group-status");
+  byId("mean-save-row").hidden=true;
+  byId("mean-save-status").textContent="";
+  overview.replaceChildren();
+  count.textContent=status.textContent="";
+  if(!cutoffs.length)return;
+
   const rows=buildParameterSummaryRows(state.headers,analysisRows(),parameter);
-  const labels=meanGroupLabels(cutoffs),groups=new Map(labels.map(label=>[label,[]]));
-  const categorized=[...rows.slice(0,1).map(header=>[...header.slice(0,6),'Mean group',...header.slice(6)])];
-  rows.slice(1).forEach(row=>{
-    const mean = isNumeric(row[5]) ? number(row[5]) : NaN;
-    const label = Number.isFinite(mean) ? meanGroupLabel(mean, cutoffs) : 'No numeric mean';
-    if(!groups.has(label))groups.set(label,[]);groups.get(label).push({lot:row[0],mean});
-    categorized.push([...row.slice(0,6),label,...row.slice(6)]);
-  });
-  const overviewRows=[...groups.entries()].map(([label,items],index)=>{
-    const numeric=items.map(item=>item.mean).filter(Number.isFinite),stats=numeric.length?meanAndSigma(numeric):null;
-    return {label,index,lots:items.map(item=>text(item.lot)).filter(Boolean),stats};
-  });
-  state.summaryMeanGroups = overviewRows.map(group => ({...group, label: `${parameter} · ${group.label}`, members: new Set(group.lots)}));
-  const selectedGroups = state.summaryMeanSelectedGroups;
-  const combinedLots = new Set(overviewRows.filter(group => selectedGroups.has(group.index)).flatMap(group => group.lots));
-  if (selectedGroups.size) {
-    byId("filter-mode").value = "lots";
-    state.filterSelections.lots = combinedLots;
-    state.filterInitialized.lots = true;
+  const ranges=meanGroupLabels(cutoffs);
+  const buckets=ranges.map(()=>[]);
+  for(const row of rows.slice(1)){
+    const mean=isNumeric(row[5])?number(row[5]):null;
+    const index=mean===null?cutoffs.length+1:numericCutoffGroupIndex(mean,cutoffs);
+    if(!buckets[index]){buckets[index]=[];ranges[index]="No numeric mean";}
+    buckets[index].push({lot:text(row[0]),mean});
   }
-  const overview = byId("summary-mean-group-overview");
-  overview.innerHTML = `
-    <div class="section-heading"><h3>Mean groups · ${escapeHtml(parameter)}</h3></div>
-    <p>Select multiple groups in the <strong>Filtered lots</strong> column to analyze their Lots together.</p>
-    <div class="table-wrap mini-table summary-mean-group-table">
+  state.summaryMeanGroups=buckets.map((items,index)=>{
+    const lots=items.map(item=>item.lot);
+    const stats=meanAndSigma(items.map(item=>item.mean).filter(Number.isFinite));
+    return {index,lots,members:new Set(lots),stats,range:ranges[index],label:parameter+" · "+ranges[index]};
+  });
+  const combinedLots=new Set(state.summaryMeanGroups.filter(g=>selected.has(g.index)).flatMap(g=>g.lots));
+  if(selected.size){
+    byId("filter-mode").value="lots";
+    state.filterSelections.lots=combinedLots;
+    state.filterInitialized.lots=true;
+    byId("mean-save-row").hidden=!combinedLots.size;
+  }
+  count.textContent=parameter+" · "+(selected.size?selected.size+" selected":ranges.length+" groups");
+  status.textContent=selected.size
+    ? "Filtered lots · "+formatInteger(combinedLots.size)+" Lots from "+selected.size+" groups"
+    : formatInteger(rows.length-1)+" Lots · Select one or more groups to filter.";
+  overview.innerHTML=`
+    <div class="table-wrap mini-table summary-mean-group-table" data-fold-managed="true">
       <table>
-        <thead><tr><th>Mean group</th><th>Filtered lots</th><th>Lots</th><th>Average Lot mean</th><th>Minimum Lot mean</th><th>Maximum Lot mean</th></tr></thead>
-        <tbody>${overviewRows.map(group => {
-          const selected = selectedGroups.has(group.index);
-          return `<tr class="${selected ? "is-selected" : ""}">
-            <td>${escapeHtml(group.label)}</td>
-            <td><button type="button" class="command summary-use-mean-group ${selected ? "is-selected" : ""}"
-              data-mean-group-index="${group.index}" aria-pressed="${selected}" ${selected || group.lots.length ? "" : "disabled"}>
-              ${selected ? "Remove these Lots" : "Add these Lots"}</button></td>
-            <td>${formatInteger(group.lots.length)}</td>
-            <td>${formatNumber(group.stats?.mean, 4)}</td>
-            <td>${formatNumber(group.stats?.min, 4)}</td>
-            <td>${formatNumber(group.stats?.max, 4)}</td>
+        <thead><tr><th>Use</th><th>${escapeHtml(parameter)}</th><th>Lots</th><th>Mean</th><th>Min</th><th>Max</th></tr></thead>
+        <tbody>${state.summaryMeanGroups.map(g=>{
+          const active=selected.has(g.index);
+          return `<tr class="${active?"is-selected":""}">
+            <td><input type="checkbox" class="summary-use-mean-group" data-mean-group-index="${g.index}"
+              aria-label="Use ${escapeHtml(g.label)}" ${active?"checked":""} ${active||g.lots.length?"":"disabled"}></td>
+            <td>${escapeHtml(g.range)}</td><td>${formatInteger(g.lots.length)}</td>
+            ${[g.stats.mean,g.stats.min,g.stats.max].map(v=>`<td>${Number.isFinite(v)?formatNumber(v,4):"—"}</td>`).join("")}
           </tr>`;
         }).join("")}</tbody>
       </table>
     </div>`;
-  overview.querySelectorAll(".summary-use-mean-group").forEach(button => button.addEventListener("click", () => {
-    const index = Number(button.dataset.meanGroupIndex);
-    if (selectedGroups.has(index)) {
-      if (selectedGroups.size === 1) resetMeanGroupLotFilter();
-      else selectedGroups.delete(index);
-    } else {
-      selectedGroups.add(index);
-    }
+  overview.querySelectorAll(".summary-use-mean-group").forEach(box=>box.onchange=()=>{
+    const index=Number(box.dataset.meanGroupIndex);
+    if(box.checked)selected.add(index);
+    else if(selected.size===1)resetMeanGroupLotFilter();
+    else selected.delete(index);
     invalidateAnalyses();
     renderCurrentData();
-    const count = state.summaryMeanSelectedGroups.size;
-    setStatus(count
-      ? `Filtered lots: ${formatInteger(state.filterSelections.lots.size)} Lots from ${formatInteger(count)} Mean groups.`
-      : "Mean-group Lot selection cleared.", false, true);
-    overview.querySelector(`[data-mean-group-index="${index}"]`)?.focus({preventScroll: true});
-  }));
-  byId("summary-mean-group-status").textContent = selectedGroups.size
-    ? `Filtered lots: ${formatInteger(combinedLots.size)} Lots from ${formatInteger(selectedGroups.size)} Mean groups.`
-    : `${formatInteger(categorized.length - 1)} Lots categorized.`;
-  byId("summary-table").innerHTML=renderTable(categorized,{empty:"No summary rows."});
+    setStatus(selected.size?status.textContent:"Mean-group Lot selection cleared.",false,true);
+    overview.querySelector(`[data-mean-group-index="${index}"]`)?.focus({preventScroll:true});
+  });
+}
+
+function saveMeanSelection(){
+  const name=byId("mean-group-name");
+  const lots=[...state.filterSelections.lots];
+  if(!state.summaryMeanSelectedGroups.size||!lots.length)throw Error("Select at least one populated group.");
+  const message=lab.save(name.value,lots,state.source);
+  byId("mean-save-status").textContent=message+" · "+name.value.trim()+" · "+lots.length+" Lots";
+  name.value="";
 }
 
 function parseSummaryMeanCutoffs(value) {
@@ -2834,32 +2866,29 @@ function parseSummaryMeanCutoffs(value) {
 }
 
 function meanGroupLabels(cutoffs) {
-  const display=value=>formatNumber(value,4);
+  const display=value=>String(value);
   return [`< ${display(cutoffs[0])}`,...cutoffs.slice(0,-1).map((value,index)=>`${display(value)} – < ${display(cutoffs[index+1])}`),`≥ ${display(cutoffs.at(-1))}`];
 }
 
-function meanGroupLabel(value,cutoffs) {
-  return meanGroupLabels(cutoffs)[numericCutoffGroupIndex(value,cutoffs)];
-}
-
 function applySummaryMeanGroups() {
-  state.summaryMeanCutoffs=parseSummaryMeanCutoffs(byId('summary-mean-cutoffs').value);
-  resetMeanGroupLotFilter();
-  clearGaussianMeanGroupScopes();
-  byId('summary-mean-cutoffs').value=state.summaryMeanCutoffs.map(value=>inputNumber(value)).join(', ');
+  const parameter=byId("mean-group-parameter").value;
+  const cutoffs=parseSummaryMeanCutoffs(byId("summary-mean-cutoffs").value);
+  if(!parameter)throw Error("Choose a grouping parameter.");
+  if(!analysisRows().length)throw Error("No eligible Lots. Check the production period.");
+  resetMeanGrouping();
+  state.meanGroupParameter=parameter;
+  state.summaryMeanCutoffs=cutoffs;
+  byId("summary-mean-cutoffs").value=cutoffs.join(", ");
   invalidateAnalyses();
   renderCurrentData();
-  setStatus(`Applied ${state.summaryMeanCutoffs.length+1} mean groups to the eligible dataset.`,false,true);
+  setStatus("Applied "+(cutoffs.length+1)+" mean groups for "+parameter+".",false,true);
 }
 
 function clearSummaryMeanGroups() {
-  state.summaryMeanCutoffs = [];
-  resetMeanGroupLotFilter();
-  clearGaussianMeanGroupScopes();
-  byId('summary-mean-cutoffs').value = '';
+  resetMeanGrouping();
   invalidateAnalyses();
   renderCurrentData();
-  setStatus('Cleared Summary mean groups.',false,true);
+  setStatus("Cleared mean groups.",false,true);
 }
 
 function renderPreviewTable() {
@@ -3023,8 +3052,8 @@ function gaussianLotsForSource(sourceId,worksheet=byId('gaussian-worksheet')?.va
   return [...lots].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 }
 
-function isGaussianGroupScope(scope) {
-  return scope.startsWith("mean-group:") || scope.startsWith("lot-range:");
+function isLotGroupScope(scope) {
+  return scope.startsWith("mean-group:") || scope.startsWith("picked:");
 }
 
 function gaussianScopeLabel(scope, lot) {
@@ -3050,7 +3079,7 @@ function syncGaussianLotChoices() {
     const select = byId(id), previous = select.value;
     select.querySelectorAll('[data-mean-group], [data-lot-range]').forEach(option => option.remove());
     lab.addOptions(select,worksheet);
-    if (!combinedContext.active && worksheet === state.source) {
+    if (worksheet === state.source) {
       state.summaryMeanGroups.filter(group => group.members.size).forEach(group => {
         const option = new Option(`Mean group · ${group.label}`, `mean-group:${group.index}`);
         option.dataset.meanGroup = 'true';
@@ -5698,7 +5727,7 @@ function saveZoneProfileSnapshot(index) {
 }
 
 function correlationRowsFor(sourceId='all',lot='',scope=byId('correlation-data-scope').value) {
-  let rows=scope.startsWith('picked:')?lab.groupRows(scope,state.source,state.headers,analysisRows()):
+  let rows=isLotGroupScope(scope)?lab.groupRows(scope,state.source,state.headers,analysisRows()):
     scope==='all'||scope==='single'?analysisRows():filteredRows();
   if(sourceId!=='all')rows=rows.filter(row=>combinedContext.origins.get(row)?.source.id===sourceId);
   if(lot){const lotColumn=headerIndex(state.headers,'Lot');rows=lotColumn<0?[]:rows.filter(row=>sameDataValue(row[lotColumn],lot));}
@@ -5744,7 +5773,7 @@ async function createCorrelation() {
     const rows=correlationRowsFor(sourceId,'');
     const result=buildValueBandCorrelation(state.headers,rows,xParameter,yParameter,byId('correlation-scope').value,byId('correlation-band-axis').value,requiredNumber('correlation-band-width'),requiredNumber('correlation-band-min-lots'),byId('correlation-band-method').value);
     const sourceLabel=combinedContext.active?(byId('correlation-source').selectedOptions[0]?.textContent||state.source):`${state.workbookName} · ${state.source}`;
-    state.lastCorrelation={analysisType:'value-band',xParameter,yParameter,scope,result,sourceId,sourceLabel,selectedLot:'',comparison:null};
+    state.lastCorrelation={analysisType:'value-band',xParameter,yParameter,scope,result,sourceId,sourceLabel:isLotGroupScope(scope)?lab.name(scope):sourceLabel,selectedLot:'',comparison:null};
     renderCorrelationResult();
     setStatus(`Cross-lot value-band correlation: ${formatInteger(result.rawSourceN-result.skipped)} paired readings grouped into ${formatInteger(result.rawN)} eligible bands.`,false,true);
     return;
@@ -5769,7 +5798,7 @@ async function createCorrelation() {
   const comparisonResult=effectiveComparisonId?buildCorrelation(state.headers,comparisonRows,xParameter,yParameter,byId("correlation-scope").value,removalMethod,removalValue):null;
   const sourceLabel=combinedContext.active?(byId('correlation-source').selectedOptions[0]?.textContent||state.source):`${state.workbookName} · ${state.source}`;
   const comparisonLabel=secondGroup?lab.name(secondGroup):comparisonId?(byId('correlation-compare-source').selectedOptions[0]?.textContent||sourceLabel):sourceLabel;
-  state.lastCorrelation = { xParameter, yParameter, scope, removalMethod, removalValue, result,sourceId,sourceLabel:scope.startsWith("picked:")?lab.name(scope):sourceLabel,selectedLot:primaryLot,
+  state.lastCorrelation = { xParameter, yParameter, scope, removalMethod, removalValue, result,sourceId,sourceLabel:isLotGroupScope(scope)?lab.name(scope):sourceLabel,selectedLot:primaryLot,
     comparison:comparisonResult?{xParameter,yParameter,scope,removalMethod,removalValue,result:comparisonResult,sourceId:effectiveComparisonId,sourceLabel:comparisonLabel,selectedLot:comparisonLot}:null };
   renderCorrelationResult();
   setStatus(`${comparisonResult?'Correlation comparison':'Correlation'}: ${formatInteger(result.rawN)} primary pairs${comparisonResult?` and ${formatInteger(comparisonResult.rawN)} comparison pairs`:''}.`, false, true);
@@ -6353,7 +6382,7 @@ function filteredRows() {
 }
 
 function rowsForAnalysis(scopeId) {
-  if(byId(scopeId).value.startsWith("picked:"))return lab.groupRows(byId(scopeId).value,state.source,state.headers,analysisRows());
+  if(isLotGroupScope(byId(scopeId).value))return lab.groupRows(byId(scopeId).value,state.source,state.headers,analysisRows());
   return byId(scopeId).value === "all" ? analysisRows() : filteredRows();
 }
 
@@ -7380,6 +7409,7 @@ function drawEmptyState() {
     metric("Parameters", "-")
   ].join("");
   byId("summary-table").innerHTML = `<p class="empty-state">No workbook loaded.</p>`;
+  byId("mean-group-panel").hidden = true;
   byId("summary-mean-group-overview").innerHTML = "";
   byId("summary-mean-group-status").textContent = "No mean groups applied.";
   byId("preview-table").innerHTML = `<p class="empty-state">No workbook loaded.</p>`;
@@ -7621,7 +7651,7 @@ installPlots({state, gaussianActiveZoneSelection, gaussianCurveExpected, gaussia
   gaussianFitPeak, integerChartAxis, correlationSharedExtents, downloadBlob,
   setStatus, baseFileName, safeFilePart, formatProbability, trendGroup});
 
-const lab=installLab({invalidateGaussian,invalidateCorrelation,inFit,state,combinedContext,workbookLibrary,refreshSourceSelect,setStatus,analysisRows,filteredRows,eligibleLots,lotInRange,savedLotRanges,
+const lab=installLab({applySavedLotGroup,invalidateGaussian,invalidateCorrelation,inFit,state,combinedContext,workbookLibrary,refreshSourceSelect,setStatus,analysisRows,filteredRows,eligibleLots,lotInRange,savedLotRanges,
   runAction,openPanel,downloadBlob,loadTrendDateLookup,formatTrendDate,selectSource,gaussianSelectionLabel,
   syncGaussianLotChoices,syncGaussianMethod,syncGaussianSourceChoices,syncGaussianComparisonParameter,
   syncGaussianZoneChoices,createGaussian,createAssessment,createCorrelation,syncCorrelationSourceChoices,
