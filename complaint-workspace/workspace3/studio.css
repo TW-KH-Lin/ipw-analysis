@@ -170,18 +170,42 @@ input:not([type=file]):disabled,select:disabled {opacity:.7;background:#f2f5f6}
 .foldable-section-body > .section-heading:has(label) {display:flex}
 .foldable-section-body > .section-heading label {width:min(360px,100%)}
 .views {display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.views > button {border:1px solid transparent;border-radius:7px;background:transparent;min-height:35px;padding:6px 14px;color:var(--muted);font-size:13px;font-weight:650}
-.views > button[aria-pressed=true] {border-color:#b3d8d2;background:#e1f3ef;color:#075f57}
+.panel.has-result:is([data-view=plots],[data-view=tables]) > .views {
+  position:sticky;top:calc(var(--bar) + env(safe-area-inset-top));z-index:10;
+  background:var(--canvas);padding:5px 0;border-bottom:1px solid var(--line);
+}
+.panel[data-view=tables] .result-block .table-wrap {max-height:58vh}
+.panel[data-view=tables] .result-block table thead {position:sticky;top:0;z-index:2;background:var(--surface-soft)}
+.panel[data-view=tables] .zone-profile-table table {min-width:420px}
+.views > button {border:1px solid transparent;border-radius:7px;background:transparent;min-height:40px;padding:6px 14px;color:var(--muted);font-size:13px;font-weight:650}
+.views > button[aria-pressed=true] {border-color:#b3d8d2;background:#e1f3ef;color:#075f57;box-shadow:inset 0 -2px var(--workspace-accent)}
 .views > button:hover {background:#e7eff2}
 .view-exports {display:flex;flex-wrap:wrap;margin-left:auto;gap:6px}
 .view-exports .command {width:auto;min-height:34px;padding:6px 10px;background:white;font-size:12px}
 .empty-result {padding:24px;color:var(--muted);text-align:center}
-.panel[data-view]:not([data-view=settings]) > .analysis-drawer,
+.panel[data-view]:not([data-view=settings]) > .view-settings,
+.panel:not(:is([data-view=plots],[data-view=tables])) > :is(#screen-output,#change-output,#compare-result),
+.panel:not(.has-result) > :is(#screen-output,#change-output,#compare-result),
 .panel[data-view]:not([data-view=guide]) > .correlation-method-guide,
 .panel[data-view]:not([data-view=zm]) > :is(.zm-label-controls,.plan-view),
-.panel[data-view]:not([data-view=results]) > .foldable-result:not(.plan-view),
-.panel:not([data-view=results]) :is(.empty-result,.view-exports),
+.panel[data-view]:not(:is([data-view=plots],[data-view=tables])) > .foldable-result:not(.plan-view),
+.panel:not(:is([data-view=plots],[data-view=tables])) :is(.empty-result,.view-exports),
 .panel.has-result .empty-result,.panel:not(.has-result) .view-exports {display:none}
+.panel[data-view=plots] .tables-only,.panel[data-view=tables] .plots-only {display:none!important}
+.panel[data-view=tables] .plot-actions {display:none}
+.panel[data-view=plots] .view-exports:not(:has(.plots-only)),
+.panel[data-view=tables] .view-exports:not(:has(.tables-only)) {display:none}
+#correlation-tables h3, #gaussian-result .tables-only h3 {overflow-wrap:anywhere}
+#correlation-tables .compact-actions {display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#correlation-tables .compact-actions .command {width:auto;min-height:34px;padding:5px 10px}
+#correlation-tables .compact-actions[hidden] {display:none}
+.result-bars {margin:14px 0}
+.result-bars h3 {overflow-wrap:anywhere;margin:12px 0 6px}
+.result-bar {display:grid;grid-template-columns:78px minmax(0,1fr) 68px;align-items:center;gap:8px;margin:6px 0;font-variant-numeric:tabular-nums}
+.result-bar b {text-align:right}
+.result-bar-track {position:relative;background:var(--surface-soft);height:16px;border-radius:3px}
+.result-bar-track > i {position:absolute;height:100%;border-radius:3px}
+.result-bar-track::after {content:"";position:absolute;left:var(--zero);height:100%;border-left:1px solid #78909c}
 .table-wrap {border-color:var(--line)}
 .table-wrap table {font-variant-numeric:tabular-nums;font-size:13px}
 .table-wrap th {font-weight:650}

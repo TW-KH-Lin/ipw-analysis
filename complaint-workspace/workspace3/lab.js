@@ -1,7 +1,7 @@
 import {zoneColumns,headerIndex,text,trendDateForRow} from "../analysis.js?v=22";
 import {readPreference,writePreference,datasetPreferenceKey} from "../local-preferences.js?v=1";
 import {moments,compare,rankTests,monitor} from "./lab-stats.js?v=184";
-import {attachSelection} from "./lab-selection.js?v=184";
+import {attachSelection} from "./lab-selection.js?v=184.4";
 
 const $=id=>document.getElementById(id);
 const fmt=x=>Number.isFinite(x)?Number(x.toPrecision(4)).toString():"—";
@@ -229,12 +229,12 @@ export function installLab(api) {
     <div class="lab-row"><input id="lab-ref-list" aria-label="Reference Lots" placeholder="Reference Lot numbers" hidden>
     <input id="lab-target-list" aria-label="Target Lots" placeholder="Target Lot numbers" hidden></div>
     <p>One mean per Lot · Select target Lots in Dataset & filters or enter Lot numbers.</p>
-    <div id="screen-output"></div></div>`;
+    </div><div class="lab-card" id="screen-output"></div>`;
   $("change-panel").innerHTML=`<div class="lab-card"><div class="lab-row">
     ${field("lab-param","Parameter")}${field("lab-scope","Data scope")}
     <label>Track<select id="lab-metric"><option value="mean">Lot mean</option><option value="sd">Within-Lot σ</option></select></label>
     <label>Baseline Lots<input id="lab-baseline" type="number" step="1" min="2" value="10"></label>
-    ${button("run-change","Detect change",true)}</div><div id="change-output"></div></div>`;
+    ${button("run-change","Detect change",true)}</div></div><div class="lab-card" id="change-output"></div>`;
   function groupStatus(){
     const group=store().groups.get($("lab-manage").value);
     const n=group?api.eligibleLots().filter(l=>group.lots.has(l)).length:0;
@@ -287,16 +287,20 @@ export function installLab(api) {
     const heads=["Parameter","Ref N","Target N","Ref μ","Target μ","Δ","Δ %","Cohen’s d","95% CI for Δ","p","BH q"];
     const row=r=>[r.parameter,r.a.n,r.b.n,r.a.mean,r.b.mean,r.delta,r.percent,r.d,r.ci?.join(" to "),r.p,r.q];
     out.innerHTML=`<div class="lab-row"><strong>${a.size} reference · ${b.size} target Lots</strong>${button("screen-csv","Export CSV")}</div>
-    <div id="lab-preview"></div>
+    <div id="lab-preview" class="plots-only"></div>
+    <div class="tables-only">
     ${table(heads,results.map((r,i)=>`<tr class="${r.q!==null&&r.q<.05?"lab-hit":""}"><td><button class="lab-link" data-preview="${i}">${esc(r.parameter)}</button></td>${cells([...row(r).slice(1,8).map(fmt),r.ci?.map(fmt).join(" to ")||"—",prob(r.p),prob(r.q)])}</tr>`))}
-    <p>Ranked by |d| · Target − reference · Welch two-sided test · Green rows have Benjamini–Hochberg q &lt; 0.05. Missing values excluded. Tests require ≥2 Lots per group and nonzero standard error. Exploratory if groups were defined by the same data.</p>`;
+    <p>Ranked by |d| · Target − reference · Welch two-sided test · Green rows have Benjamini–Hochberg q &lt; 0.05. Missing values excluded. Tests require ≥2 Lots per group and nonzero standard error. Exploratory if groups were defined by the same data.</p></div>`;
     on("screen-csv",()=>csv("parameter-screening",[heads,...results.map(row)]));
     function preview(i){
       const r=results[i],p=r.parameter;
       $("lab-preview").innerHTML=`<div class="lab-row"><h3>${esc(p)}</h3>${state.parameters.includes(p)&&r.x.length&&r.y.length?button("screen-fit","Gaussian · all readings"):""}</div>${boxes(r)}`;
       if($("screen-fit"))on("screen-fit",()=>gaussian(p,[...a],[...b]));
     }
-    out.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>preview(+b.dataset.preview));
+    out.querySelectorAll("[data-preview]").forEach(b=>b.onclick=()=>{
+      preview(+b.dataset.preview);
+      out.dispatchEvent(new CustomEvent("result-view",{bubbles:true,detail:"plots"}));
+    });
     preview(0);
   }
 
@@ -323,12 +327,12 @@ export function installLab(api) {
     api.setStatus("Process change · "+param+" · "+series.length+" Lots",false,true);
     out.innerHTML=`<div class="lab-row"><strong>${series.length} Lots · ${flags} flagged</strong>${button("change-csv","Export CSV")}</div>
     <p>${scope.size-series.length} excluded · ${series.filter(g=>g.fallback).length} dates inferred from Lot numbers · Earliest production date per Lot.</p>
-    <div id="lab-change-plot"></div>
+    <div class="plots-only" id="lab-change-plot"></div>
     <p>${split===null?"No shift found.":`Candidate split at Lot ${esc(series[split].lot)} · ${date(split)}`} · Exploratory, not proof of a change.</p>
     <div class="lab-row">${field("lab-split","First Lot after split")}${button("change-reset","Reset split")}</div>
     <div id="lab-segments"></div>
     <details><summary>Monitoring settings</summary><p>Best two-segment mean fit, ≥3 Lots on each side. First ${k} Lots set the baseline (μ ${fmt(base.mean)}, σ ${fmt(base.sd)}). ${base.sd?"EWMA λ = 0.2 with time-dependent 3σ limits. Two-sided standardized CUSUM k = 0.5, h = 5, no reset.":"Zero baseline spread. Monitoring signals unavailable."} Tied dates ordered by Lot.</p></details>
-    <div id="lab-signal-list"></div>`;
+    <div class="tables-only" id="lab-signal-list"></div>`;
     fill("lab-split",series.slice(2,-1).map((g,j)=>[String(j+2),date(j+2)+" · "+g.lot]),String(split??Math.floor(series.length/2)));
     const heads=["Date","Lot","N","Mean","σ","EWMA","CUSUM +","CUSUM −","Signal","Period","Inferred date"];
     function draw(){

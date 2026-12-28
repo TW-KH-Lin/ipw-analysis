@@ -14,6 +14,7 @@ export function attachSelection(root,ui){
     ${button("lab-apply","Apply range",true)}</div><p>Drag across the selected plot or overlay, or enter inclusive limits.</p></div>`;
   fill("lab-side",sets.map((c,i)=>[String(i),roles[i]+" · "+c.parameter]));
   const panel=$("lab-output");
+  const showTable=()=>panel.dispatchEvent(new CustomEvent("result-view",{bubbles:true,detail:"tables"}));
   const side=()=>+$("lab-side").value;
   const current=()=>sets[side()];
   const records=c=>c.activeRecords.filter(r=>r.lot&&api.inFit(r,c.fit));
@@ -33,7 +34,7 @@ export function attachSelection(root,ui){
     }
     $("lab-low").value=current().fit.start;
     $("lab-high").value=current().fit.end;
-    if(mode==="track"){tracking();panel.scrollIntoView({block:"nearest"});}
+    if(mode==="track"){tracking();showTable();}
   }
   $("lab-side").onchange=()=>switchMode(mode==="track"&&!current().fit.components?.length&&!lock.has(current().parameter)?"":mode);
   $("lab-drag").onclick=()=>switchMode(mode==="range"?"":"range");
@@ -112,7 +113,7 @@ export function attachSelection(root,ui){
       on("lab-hits-csv",()=>csv("selected-readings",[heads,...values]));
       $("lab-hits").scrollIntoView({block:"nearest"});
     });
-    panel.scrollIntoView({block:"start"});
+    showTable();
     if(!matches.length)return;
     const checked=()=>[...panel.querySelectorAll("[data-use]:checked")].map(b=>rows[+b.dataset.use].lot);
     function update(){

@@ -34,7 +34,7 @@ const groups = {
   Quality: ["lot", "release"], Output: ["export"]
 };
 const tools = {
-  data: ["Data overview", "Review lot summaries, create mean groups or inspect a single lot."],
+  data: ["Data overview", "Review lot summaries or inspect a single lot."],
   clean: ["Clean data", "Build Clean_Data or Clean_Data_Cor from Auswertung."],
   classification: ["Lots & classification", "Find lots and edit their classification."],
   merge: ["Merge & import", "Merge new lots or add parameters to existing rows in Auswertung."],
@@ -157,7 +157,7 @@ function bindNavigation() {
     }
     $("category").textContent = Object.keys(groups).find(key=>groups[key].includes(id));
     heading.textContent = $("crumb").textContent = tools[id][0];
-    document.title = tools[id][0]+" · IPW Analysis v184.3";
+    document.title = tools[id][0]+" · IPW Analysis v184.4";
     $("hint").textContent = body.classList.contains("is-empty") && id !== "data"
       ? "Add a workbook to get started. "+tools[id][1] : tools[id][1];
     redraw();
@@ -203,7 +203,7 @@ function bindWorkbook() {
   });
   $("open-workbook-comparison").addEventListener("click", () => {
     $("books").open = false;
-    $("compare-panel").querySelector("details").open = true;
+    $("compare-panel").querySelector('[data-view="settings"]').click();
   });
   function summarize() {
     const sheet = $("source-sheet").selectedOptions[0]?.textContent;
@@ -237,14 +237,21 @@ function bindWorkbook() {
 function bindViews() {
   const panes = {
     gaussian:["gaussian-result","save-gaussian-snapshot","export-gaussian-extremes"],
+    screen:["screen-output"], change:["change-output"], compare:["compare-result","download-comparison-csv"],
     trend:["trend-result"], period:["period-result","save-period-plot"],
     lot:["assessment-result"], release:["release-result","download-release"],
     "zone-profile":["zone-profile-result"], correlation:["correlation-result"]
   };
   for (const [key,[resultId,...exports]] of Object.entries(panes)) {
     const panel = $(key+"-panel"), result = $(resultId);
-    const settings = panel.querySelector(".analysis-drawer");
-    settings.open = true;
+    // The screening, change and workbook tools have their own settings cards.
+    const settings = panel.querySelector(":scope > :is(.analysis-drawer,.lab-card,.foldable-section)");
+    settings.classList.add("view-settings");
+    if (key === "compare") {
+      panel.append(result);
+      result.classList.add("lab-card");
+    }
+    const resultView = () => ["plots","tables"].includes(panel.dataset.view);
     const controls = document.createElement("div");
     controls.className = "views";
     controls.setAttribute("role","group");
@@ -252,35 +259,47 @@ function bindViews() {
     panel.prepend(controls);
     const guide = panel.querySelector(".correlation-method-guide");
     if (guide) panel.append(guide);
-    const views = {settings:"Settings", results:"Results"};
+    const views = {settings:"Settings", plots:"Plots", tables:"Tables"};
     if (guide) views.guide = "Method guide";
     if (key === "lot") views.zm = "ZM Plan & Labels";
     const show = view => {
       panel.dataset.view = view;
-      for (const b of controls.querySelectorAll("button")) b.setAttribute("aria-pressed",String(view===b.dataset.view));
-      settings.open = view === "settings";
+      for (const b of controls.querySelectorAll("button[data-view]")) b.setAttribute("aria-pressed",String(view===b.dataset.view));
+      if (settings.matches("details")) settings.open = view === "settings";
       if (view === "guide") guide.open = true;
       if (view === "zm") {
         panel.querySelector(".zm-label-controls").open = true;
         panel.querySelector(".plan-note").hidden = !$("show-zm-plan").disabled;
       }
-      if (view === "results" || view === "zm") {
+      if (resultView() || view === "zm") {
         panel.querySelectorAll(":scope > .foldable-result").forEach(el => {
           if (!el.hidden) el.open = true;
         });
       }
-      redraw();
+      if (view === "plots" || view === "zm") redraw();
     };
+    // A row selection can open a plot, and brushing can open its Lot table.
+    panel.addEventListener("result-view", event => {
+      show(event.detail);
+      const target = controls.querySelector('[data-view="'+event.detail+'"]');
+      target.focus({preventScroll:true});
+      panel.scrollIntoView({block:"start"});
+    });
     for (const [id,label] of Object.entries(views)) {
       const tab = document.createElement("button");
       tab.type = "button"; tab.textContent = label; tab.dataset.view = id;
-      tab.onclick = () => show(id);
+      tab.onclick = () => {
+        const scrolled = panel.getBoundingClientRect().top <= document.querySelector(".topbar").getBoundingClientRect().bottom + 1;
+        show(id);
+        if (scrolled) panel.scrollIntoView({block:"start"});
+      };
       controls.append(tab);
     }
     if (exports.length) {
       const actions = document.createElement("div");
       actions.className = "view-exports";
       actions.append(...exports.map($));
+      for (const action of actions.children) action.classList.add(["save-period-plot","save-gaussian-snapshot"].includes(action.id) ? "plots-only" : "tables-only");
       controls.append(actions);
     }
     const empty = document.createElement("p");
@@ -290,7 +309,7 @@ function bindViews() {
     if (key==="lot") {
       const note = document.createElement("p");
       note.className = "plan-note";
-      note.textContent = "In Settings, select one parameter with Zones 1–6, then run the lot assessment. The plan uses the MRs selected in Results.";
+      note.textContent = "In Settings, select one parameter with Zones 1–6, then run the lot assessment. The plan uses the MRs selected in Plots.";
       controls.after(note);
       const plan = $("zm-plan-result").parentElement;
       plan.classList.add("plan-view");
@@ -312,12 +331,19 @@ function bindViews() {
       panel.classList.toggle("has-result", ready);
       if (ready) {
         if (key === "trend" || key === "gaussian") compactRanges();
-        show("results");
-        if (panel.classList.contains("is-active") && controls.getBoundingClientRect().top < 58)
-          controls.scrollIntoView({block:"start"});
-      } else if (panel.dataset.view === "results" || panel.dataset.view === "zm") show("settings");
+        // Structured correlation requires choosing a method from the table first.
+        if (result.querySelector("#structured-plot-result")) show("tables");
+        else if (!resultView()) show("plots");
+        else return;
+        if (panel.classList.contains("is-active") && panel.getBoundingClientRect().top < 58)
+          panel.scrollIntoView({block:"start"});
+      } else if (resultView() || panel.dataset.view === "zm") show("settings");
     };
     new MutationObserver(refresh).observe(result,{childList:true});
+    if (key === "gaussian") {
+      $("gaussian-extremes").parentElement.classList.add("tables-only");
+      $("gaussian-snapshots").parentElement.classList.add("tables-only");
+    }
     show("settings");
   }
   $("export-panel").querySelector(".analysis-drawer").open = true;

@@ -1,6 +1,6 @@
 import {buildValueBandCorrelation,bandTable} from "./value-band.js?v=184.2";
-import {installLab} from "./lab.js?v=184.3";
-// Dedicated v184.3 entry point based on the frozen v182 engine (ce1e083).
+import {installLab} from "./lab.js?v=184.4";
+// Dedicated v184.4 entry point based on the frozen v182 engine (ce1e083).
 import { installPlots, renderEdited, exportEdited } from './plots.js?v=184.2';
 import { productFamily } from '../workspace2/report-import/report-parser.js?v=3';
 import { machineForRegion } from '../workspace2/complaint-region.js?v=4';
@@ -658,6 +658,22 @@ function renderComparisonControls() {
   else if(!parameters.length)byId('compare-status').textContent='No common parameter with all six Zones was found in these workbooks.';
   else byId('compare-status').textContent=`${comparisonState.selectedIds.size} workbooks selected · ${parameters.length} common Zone parameters.`;
 }
+// Include zero and use one scale across all groups, even with missing or negative means.
+function resultBars(groups, digits) {
+  const values = groups.flatMap(group => group.rows.map(row => row.value)).filter(Number.isFinite);
+  const min = Math.min(0,...values), span = Math.max(0,...values) - min || 1;
+  const zero = -100 * min / span;
+  return groups.map(({title,rows,color}) => `<section class="result-bars plots-only">
+    <h3>${escapeHtml(title)}</h3>
+    ${rows.map(row => {
+      const valid = Number.isFinite(row.value);
+      const width = valid ? 100 * row.value / span : 0;
+      return `<div class="result-bar"><span>${escapeHtml(row.label)}</span>
+        <span class="result-bar-track" style="--zero:${zero}%"><i style="background:${row.color || color};left:${zero+Math.min(width,0)}%;width:${Math.abs(width)}%"></i></span>
+        <b>${valid ? formatNumber(row.value,digits) : "—"}</b></div>`;
+    }).join("")}</section>`).join("");
+}
+
 function createWorkbookComparison() {
   if(!comparisonState.enabled)throw new Error('Enable comparison mode first.');
   indexActiveWorkbook();
@@ -673,7 +689,13 @@ function createWorkbookComparison() {
   const zones=[['Zone',...result.workbooks.flatMap(book=>[`${book.name} · Mean`,`${book.name} · N`,`${book.name} · Δ`])],
     ...Array.from({length:6},(_,index)=>[index+1,...result.workbooks.flatMap((book,bookIndex)=>[
       book.zones[index].mean,book.zones[index].n,bookIndex===0 || book.zones[index].mean==null || result.workbooks[0].zones[index].mean==null ? null : book.zones[index].mean-result.workbooks[0].zones[index].mean])])];
-  byId('compare-result').innerHTML=`<h3>Workbook summary</h3><div class="table-wrap">${renderTable(summary)}</div><h3>Zone profile · ${escapeHtml(result.parameter)}</h3><p>Δ compares each workbook with the first selected workbook. A blank value means no numeric data.</p><div class="table-wrap">${renderTable(zones)}</div>`;
+  const profiles=result.workbooks.map((book,index)=>({
+    title:book.name+" · "+book.source, color:["#195f98","#ce591e","#61b780"][index],
+    rows:book.zones.map((zone,i)=>({label:"Zone "+(i+1),value:zone.n?zone.mean:null}))
+  }));
+  byId('compare-result').innerHTML=`<h3>${escapeHtml(result.parameter)} · ${result.exactLot?"Lot "+escapeHtml(result.exactLot):"All lots"}</h3>
+    <p class="plots-only">Mean by Zone · shared scale</p>${resultBars(profiles,2)}
+    <div class="tables-only"><h3>Workbook summary</h3><div class="table-wrap">${renderTable(summary)}</div><h3>Zone profile · ${escapeHtml(result.parameter)}</h3><p>Δ compares each workbook with the first selected workbook. A blank value means no numeric data.</p><div class="table-wrap">${renderTable(zones)}</div></div>`;
   byId('download-comparison-csv').disabled=false;
   byId('compare-status').textContent=`Comparison complete: ${result.workbooks.length} workbooks · ${result.parameter}${result.exactLot ? ` · Lot ${result.exactLot}` : ' · all lots'}.`;
 }
@@ -3337,7 +3359,7 @@ function renderGaussianSigmaCounts(current,label) {
 
 function renderGaussianMixture(fit,label='Mixture components') {
   if(!fit.components?.length)return '';
-  return `<div class="gaussian-mixture-summary"><h3>${escapeHtml(label)}</h3><div class="table-wrap mini-table compact-table">${renderTable([
+  return `<div class="gaussian-mixture-summary"><h3>${escapeHtml(label)}</h3><div class="table-wrap mini-table compact-table" data-fold-managed="true">${renderTable([
     ['Component','Weight','Mean','Sigma'],
     ...fit.components.map((component,index)=>[`Component ${index+1}`,`${formatNumber(component.weight*100,1)}%`,formatNumber(component.mean,3),formatNumber(component.sigma,3)])
   ])}</div><p>EM iterations: ${formatInteger(fit.mixtureIterations)} · Log likelihood: ${formatNumber(fit.logLikelihood,2)} · AIC: ${formatNumber(fit.aic,2)} · BIC: ${formatNumber(fit.bic,2)}. Lower AIC/BIC is better when comparing models fitted to the same data.</p></div>`;
@@ -3372,7 +3394,7 @@ function gaussianMixtureBatchRows(current) {
 function renderGaussianMixtureBatchContent(current) {
   const rows=gaussianMixtureBatchRows(current),components=current?.fit?.components || [];
   return `<p>${formatInteger(rows.length)} Lots. Each row combines all MR and Zone measurements in that Lot. Component means: ${components.map((component,index)=>`C${index+1} μ ${formatNumber(component.mean,3)}`).join(' · ')}.</p>
-    <div class="table-wrap mini-table"><table><thead><tr><th>Lot</th><th>MRs</th><th>Values</th>${components.map((_,index)=>`<th>C${index+1}</th>`).join('')}<th>Primary component</th><th>Production date</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${escapeHtml(row.lot)}</td><td>${formatInteger(row.mrCount)}</td><td>${formatInteger(row.n)}</td>${row.shares.map(value=>`<td>${formatNumber(value,1)}%</td>`).join('')}<td>C${row.dominant+1}</td><td>${escapeHtml(row.productionDate)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="table-wrap mini-table" data-fold-managed="true"><table><thead><tr><th>Lot</th><th>MRs</th><th>Values</th>${components.map((_,index)=>`<th>C${index+1}</th>`).join('')}<th>Primary component</th><th>Production date</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${escapeHtml(row.lot)}</td><td>${formatInteger(row.mrCount)}</td><td>${formatInteger(row.n)}</td>${row.shares.map(value=>`<td>${formatNumber(value,1)}%</td>`).join('')}<td>C${row.dominant+1}</td><td>${escapeHtml(row.productionDate)}</td></tr>`).join('')}</tbody></table></div>
   `;
 }
 
@@ -3527,7 +3549,7 @@ function renderGaussianResult() {
       ${metric(fit.method === "robust-huber" ? "Histogram range" : "Fit range", `${formatNumber(fit.start, 3)} to ${formatNumber(fit.end, 3)}`)}
       ${fit.method === "robust-huber" ? metric("Outside histogram (still fitted)", formatInteger(fit.outsideHistogram)) + metric("Huber iterations", fit.iterations) : ""}
     </div>
-    <details class="gaussian-chart-section" open><summary>Observed Histogram + Fitted Gaussian</summary>
+    <details class="gaussian-chart-section plots-only" open><summary>Observed Histogram + Fitted Gaussian</summary>
       ${renderGaussianTimeControls(result)}
       <details open><summary>Side-by-side axes</summary><div class="gaussian-comparison-axis-controls">
         ${result.comparison?`<div class="gaussian-comparison-axis-options"><label class="choice-row"><input id="gaussian-shared-x" type="checkbox" ${result.comparisonSharedX?'checked':''}>Use same X-axis range</label><label class="choice-row"><input id="gaussian-shared-y" type="checkbox" ${result.comparisonSharedY?'checked':''}>Use same Y-axis range</label></div>`:''}
@@ -3550,6 +3572,9 @@ function renderGaussianResult() {
         ${result.comparison2?`<article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(gaussianSelectionLabel(result.comparison2))}</h3></div><p>N ${formatInteger(result.comparison2.fit.n)} · Mu ${formatNumber(result.comparison2.fit.mean,3)} · Sigma ${formatNumber(result.comparison2.fit.sigma,3)}</p>${renderGaussianComponentSelector(result.comparison2,'comparison2')}<canvas id="gaussian-comparison2-chart" aria-label="Second comparison Gaussian plot"></canvas></article>`:''}
       </div>
       ${result.comparison&&!result.sameParameter?'<p class="gaussian-comparison-note">Each parameter uses its own automatic bin width, fitting range and X-axis. The dual-axis overlap uses normalized density to compare distribution shape.</p>':''}
+    </details>
+    <div class="plots-only">${renderGaussianZoneDistributions(result)}</div>
+    <div class="tables-only">
       <div class="lab-card" id="lab-output"></div>
       ${fit.components?.length?`<div class="gaussian-mixture-grid ${result.comparison?'has-comparison':''}">
         ${renderGaussianMixture(fit,`Primary · ${result.parameter} components`)}
@@ -3561,8 +3586,6 @@ function renderGaussianResult() {
         ${result.comparison?renderGaussianMixtureBatchTable('Comparison 1 · '+result.comparison.parameter,'comparison'):''}
         ${result.comparison2?renderGaussianMixtureBatchTable('Comparison 2 · '+result.comparison2.parameter,'comparison2'):''}
       </div>`:''}
-      </details>
-    ${renderGaussianZoneDistributions(result)}
     <details class="gaussian-sigma-section" open><summary>Exact counts by sigma range</summary>
       <div class="gaussian-sigma-grid ${result.comparison?'has-comparison':''}">
         ${renderGaussianSigmaCounts(result,gaussianSelectionLabel(result))}
@@ -3570,17 +3593,18 @@ function renderGaussianResult() {
         ${result.comparison2?renderGaussianSigmaCounts(result.comparison2,gaussianSelectionLabel(result.comparison2)):''}
       </div>
     </details>
-    ${fit.components?.length?'':`<div class="table-wrap mini-table compact-table cutoff-table">${renderTable([
-      ["Percentile cutoff", "Value"],
-      ["2.5%", fit.low25],
-      ["15%", fit.low15],
-      ["85%", fit.high15],
-      ["97.5%", fit.high25]
-    ])}</div>`}
-    <div class="table-wrap mini-table">${renderTable([
-      ["Bin", "Observed", "Gaussian total",...fit.components.map((_,index)=>`Component ${index+1}`)],
-      ...fit.bins.slice(0, 40).map((bin) => [bin.center, bin.observed, bin.gaussian,...(bin.components || [])])
-    ])}</div>
+    ${[result,result.comparison,result.comparison2].filter(Boolean).map((current,i)=>{
+      const fit=current.fit;
+      return `<h3>${["Primary","Comparison 1","Comparison 2"][i]} · ${escapeHtml(gaussianSelectionLabel(current))}</h3>
+      ${fit.components.length?"":`<div class="table-wrap mini-table compact-table cutoff-table" data-fold-managed="true">${renderTable([
+        ["Percentile cutoff", "Value"],["2.5%",fit.low25],["15%",fit.low15],["85%",fit.high15],["97.5%",fit.high25]
+      ])}</div>`}
+      <details open><summary>Histogram values</summary><div class="table-wrap mini-table">${renderTable([
+        ["Bin","Observed","Gaussian total",...fit.components.map((_,index)=>`Component ${index+1}`)],
+        ...fit.bins.map(bin=>[bin.center,bin.observed,bin.gaussian,...(bin.components || [])])
+      ])}</div></details>`;
+    }).join("")}
+    </div>
   `;
   lab.bindGaussian(result);
   byId('export-gaussian-plot-png').addEventListener('click',()=>runAction(saveGaussianSnapshot));
@@ -4026,7 +4050,7 @@ function renderTrendResult() {
       ${metric("MR center", formatNumber(trend.batchCenter, 4))}
       ${metric("MR sigma", formatNumber(trend.batchSigma, 4))}
     </div>
-    <details open><summary>Time range</summary><div class="gaussian-axis-controls">
+    <details class="plots-only" open><summary>Time range</summary><div class="gaussian-axis-controls">
       <label>Start date<input id="trend-view-start" type="date"></label>
       <label>End date<input id="trend-view-end" type="date"></label>
       <input id="trend-view-start-slider" type="range" aria-label="Trend start date" step="86400000">
@@ -4034,7 +4058,7 @@ function renderTrendResult() {
       <button id="trend-view-reset" type="button" class="command">Reset time range</button>
       <span id="trend-view-error" role="alert"></span>
     </div></details>
-    <div class="trend-chart-grid">
+    <div class="trend-chart-grid plots-only">
       <article class="chart-card">
         <div class="assessment-plot-toolbar"><h3>Lot Mean</h3><button class="command" type="button" data-trend-export="lot">Export PNG</button></div>
         ${chartLegend(lotTrendLegend())}
@@ -4047,7 +4071,7 @@ function renderTrendResult() {
       </article>
       ${regionalCharts}
     </div>
-    <div class="section-heading"><h2>Lot Trend Values</h2></div>
+    <div class="tables-only"><div class="section-heading"><h2>Lot Trend Values</h2></div>
     <div class="table-wrap">${renderTable([
       ["Date", "Lot", "Mean", "Sigma", "N values", "Center", "+2 SD", "-2 SD"],
       ...trend.lots.map((item) => [
@@ -4055,7 +4079,7 @@ function renderTrendResult() {
         trend.lotCenter, trend.lotCenter + 2 * trend.lotSigma, trend.lotCenter - 2 * trend.lotSigma
       ])
     ])}</div>
-    ${biasTable}
+    ${biasTable}</div>
   `;
   const dates = [...trend.lots, ...trend.batches].map(item => item.date).filter(Number.isFinite);
   const day = 86400000;
@@ -4190,10 +4214,10 @@ function renderPeriodResult() {
     const rows = periodComparisonRows(result);
     return `<article class="chart-card period-chart-card">
       <h3>${escapeHtml(result.parameter)}</h3>
-      ${chartLegend(result.datasets.map((dataset, colorIndex) => [dataset.key, TREND_COLORS[colorIndex]]))}
+      <div class="plots-only">${chartLegend(result.datasets.map((dataset, colorIndex) => [dataset.key, TREND_COLORS[colorIndex]]))}</div>
       <p class="chart-caption">${result.datasets.map((dataset) => `${dataset.key}: ${dataset.label}`).map(escapeHtml).join(" | ")}</p>
-      <canvas id="period-chart-${index}" aria-label="${escapeHtml(result.parameter)} period comparison"></canvas>
-      <details${current.results.length === 1 ? " open" : ""}>
+      <canvas class="plots-only" id="period-chart-${index}" aria-label="${escapeHtml(result.parameter)} period comparison"></canvas>
+      <details class="tables-only" open>
         <summary>Comparison values</summary>
         <div class="table-wrap mini-table">${renderTable(rows)}</div>
       </details>
@@ -4393,7 +4417,13 @@ function renderReleaseResult() {
       ${metric("No history", formatInteger(result.counts.noHistory))}
     </div>
     <p class="result-note">Reference: ${escapeHtml(current.reference)}; selected Lot excluded.</p>
-    <div class="table-wrap release-table">${renderReleaseTable(result.results)}</div>
+    ${resultBars([{title:"Lot "+result.selectedLot+" · Parameters by status", rows:[
+      {label:"OK",value:result.results.length-result.counts.notOk-result.counts.monitor-result.counts.noHistory,color:"#178576"},
+      {label:"Monitor",value:result.counts.monitor,color:"#ba7100"},
+      {label:"Not OK",value:result.counts.notOk,color:"#b44036"},
+      {label:"No history",value:result.counts.noHistory,color:"#687e8b"}
+    ]}],0)}
+    <div class="tables-only"><h3>Lot ${escapeHtml(result.selectedLot)}</h3><div class="table-wrap release-table">${renderReleaseTable(result.results)}</div></div>
   `;
 }
 
@@ -5086,16 +5116,14 @@ function assessmentRangeControls(plot, range) {
 }
 
 function assessmentPlotActions(secondary = false) {
-  const plot = secondary ? "secondary" : "primary";
   const exportId = secondary ? "export-assessment-secondary-png" : "export-assessment-png";
-  return `<div class="assessment-plot-actions">
-    <button id="assessment-${plot}-show-data" class="command" type="button" aria-expanded="false" aria-controls="assessment-${plot}-plot-data" disabled>Show table</button>
+  return `<div class="assessment-plot-actions plots-only">
     <button id="${exportId}" class="command" type="button" disabled>Export PNG</button>
   </div>`;
 }
 
 function assessmentPlotDataPanel(plot) {
-  return `<div id="assessment-${plot}-plot-data" class="assessment-plot-data" hidden>
+  return `<div id="assessment-${plot}-plot-data" class="assessment-plot-data tables-only">
     <button id="assessment-${plot}-copy-data" class="command" type="button" disabled>Copy to Excel</button>
     <p id="assessment-${plot}-copy-status" class="result-note" role="status"></p>
     <div id="assessment-${plot}-data-table" class="table-wrap" data-fold-managed="true"></div>
@@ -5129,20 +5157,14 @@ function updateAssessmentPlotData(plot, view, indexes, lot) {
   const panel = byId(`assessment-${plot}-plot-data`);
   if (!panel) return;
   const hasData = Boolean(view && indexes.length);
-  const toggle = byId(`assessment-${plot}-show-data`);
   const copy = byId(`assessment-${plot}-copy-data`);
   const host = byId(`assessment-${plot}-data-table`);
   const status = byId(`assessment-${plot}-copy-status`);
   const fallback = byId(`assessment-${plot}-copy-fallback`);
-  toggle.disabled = copy.disabled = !hasData;
+  copy.disabled = !hasData;
   status.textContent = "";
   fallback.hidden = true;
   fallback.value = "";
-  if (panel.hidden) {
-    host.replaceChildren();
-    copy.onclick = null;
-    return;
-  }
   if (!hasData) {
     host.innerHTML = '<p class="empty-state">No matching MRs.</p>';
     copy.onclick = null;
@@ -5193,20 +5215,20 @@ function renderAssessmentResult() {
     </div>
     ${equalLotMode ? `<p class="result-note">Equal weight; complete selected lots; no MAD trimming. Sigma includes within-lot and between-lot variation.</p>
       <p class="result-note">Reference lots: ${assessment.referenceLots.map(escapeHtml).join(", ")}</p>` : ""}
-    <div class="section-heading"><h2>Whole-lot Parameter Summary</h2></div>
-    <div class="table-wrap compact-table">${renderV90AssessmentSummary(assessment.summaries)}</div>
+    <div class="tables-only"><div class="section-heading"><h2>Whole-lot Parameter Summary</h2></div>
+    <div class="table-wrap compact-table">${renderV90AssessmentSummary(assessment.summaries)}</div></div>
     <div class="section-heading"><h2>MR x Parameter x Zone</h2><div class="assessment-side-options"><label>Zone display<select id="assessment-zone-display"><option value="individual" ${result.zoneDisplayMode==='individual'?'selected':''}>Individual Zones 1–6</option><option value="paired" ${result.zoneDisplayMode==='paired'?'selected':''}>Paired averages: 1–2, 3–4, 5–6</option></select></label>${result.secondaryParameters.length ? `<label>Second parameter (optional)<select id="assessment-secondary-parameter"><option value="">One parameter</option>${result.secondaryParameters.map((item) => `<option value="${escapeHtml(item)}" ${item === result.secondaryParameter ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}</select></label>` : ""}<label>Compare another Lot (same parameter)<select id="assessment-secondary-lot"><option value="">One Lot</option>${result.comparisonLots.map(item=>`<option value="${escapeHtml(item)}" ${sameDataValue(item,result.secondaryLot)?'selected':''}>${escapeHtml(item)}</option>`).join('')}</select></label></div></div>
-    <p class="result-note">Higher-than-Mu values shade toward red; lower-than-Mu values shade toward green.</p>
+    <div class="plots-only"><p class="result-note">Higher-than-Mu values shade toward red; lower-than-Mu values shade toward green.</p>
     <p class="result-note">Each plot has its own MR filter. Shared highlighting uses only MRs visible in both plots.</p>
-    <div class="assessment-shared-control"><label><input id="assessment-shared-highlight" type="checkbox" ${result.sharedHighlightOnly ? "checked" : ""} ${result.secondaryAssessment ? "" : "disabled"} aria-describedby="assessment-shared-status">Highlight only matching MR × Zone cells in both parameter ranges</label><span id="assessment-shared-status" role="status"></span></div>
+    <div class="assessment-shared-control"><label><input id="assessment-shared-highlight" type="checkbox" ${result.sharedHighlightOnly ? "checked" : ""} ${result.secondaryAssessment ? "" : "disabled"} aria-describedby="assessment-shared-status">Highlight only matching MR × Zone cells in both parameter ranges</label><span id="assessment-shared-status" role="status"></span></div></div>
     <div id="assessment-plot-grid" class="assessment-plot-grid ${result.secondaryParameter || result.secondaryLot ? "has-secondary" : ""}">
       <section class="assessment-plot-pane" aria-label="Primary parameter plot">
         <div class="assessment-plot-toolbar"><h3>${escapeHtml(`${result.parameter} · Lot ${result.lot}`)}</h3>${assessmentPlotActions()}</div>
         <label class="assessment-mr-filter">MR N<input id="assessment-batch-filter" type="search" autocomplete="off" placeholder="All primary MRs" value="${escapeHtml(state.assessmentBatchQuery)}" aria-describedby="assessment-batch-status"></label>
         <p id="assessment-batch-status" class="result-note assessment-mr-status" role="status"></p>
         ${result.mode === "manual" ? `<div class="assessment-primary-manual"><span>Manual Mu: ${formatCell(result.options.manualMu)}</span><span>Manual Sigma: ${formatCell(result.options.manualSigma)}</span></div>` : ""}
-        ${assessmentRangeControls("primary", result.highlightRanges.primary)}
-        <div id="assessment-batch-table" class="table-wrap"></div>
+        <div class="plots-only">${assessmentRangeControls("primary", result.highlightRanges.primary)}
+        <div id="assessment-batch-table" class="table-wrap"></div></div>
         ${assessmentPlotDataPanel("primary")}
       </section>
       <section id="assessment-secondary-pane" class="assessment-plot-pane" aria-label="Second comparison plot" ${result.secondaryParameter || result.secondaryLot ? "" : "hidden"}>
@@ -5214,33 +5236,23 @@ function renderAssessmentResult() {
         <label class="assessment-mr-filter">MR N<input id="assessment-secondary-batch-filter" type="search" autocomplete="off" placeholder="All comparison MRs" value="${escapeHtml(state.assessmentSecondaryBatchQuery)}" aria-describedby="assessment-secondary-batch-status"></label>
         <p id="assessment-secondary-batch-status" class="result-note assessment-mr-status" role="status"></p>
         ${result.mode === "manual" ? `<div class="assessment-secondary-manual" ${result.secondaryParameter?'':'hidden'}><label>Manual Mu<input id="assessment-secondary-manual-mu" class="assessment-secondary-manual-input" data-field="mu" type="number" step="any" value="${escapeHtml(result.secondaryManual.mu)}"></label><label>Manual Sigma<input id="assessment-secondary-manual-sigma" class="assessment-secondary-manual-input" data-field="sigma" type="number" step="any" value="${escapeHtml(result.secondaryManual.sigma)}"></label></div>` : ""}
-        ${assessmentRangeControls("secondary", result.highlightRanges.secondary)}
-        <div id="assessment-secondary-table" class="table-wrap"></div>
+        <div class="plots-only">${assessmentRangeControls("secondary", result.highlightRanges.secondary)}
+        <div id="assessment-secondary-table" class="table-wrap"></div></div>
         ${assessmentPlotDataPanel("secondary")}
       </section>
     </div>
-    ${appliedReferenceTable}
+    <div class="tables-only">${appliedReferenceTable}
     ${equalLotMode && !batchZoneMode ? `<details class="foldable-section" open><summary>Applied Equal Lot References</summary>
       <div class="table-wrap" data-fold-managed="true">${renderTable([
         ["Parameter / Zone", "Lots", "Values", "Mu", "Sigma"],
         ...assessment.columns.map((column) => [column.header, column.reference.lotCount, column.reference.valueCount, column.reference.mean, column.reference.sigma])
-      ])}</div></details>` : ""}
+      ])}</div></details>` : ""}</div>
   `;
   byId("assessment-result").querySelectorAll(".assessment-reference-tab").forEach((button) => {
     button.addEventListener("click", handleAssessmentReferenceView);
   });
   byId('export-assessment-png').addEventListener('click',()=>runAction(() => exportAssessmentPng(false)));
   byId('export-assessment-secondary-png').addEventListener('click',()=>runAction(() => exportAssessmentPng(true)));
-  for (const plot of ["primary", "secondary"]) {
-    const toggle = byId(`assessment-${plot}-show-data`);
-    const panel = byId(`assessment-${plot}-plot-data`);
-    toggle.addEventListener("click", () => {
-      panel.hidden = !panel.hidden;
-      toggle.textContent = panel.hidden ? "Show table" : "Hide table";
-      toggle.setAttribute("aria-expanded", String(!panel.hidden));
-      renderAssessmentBatchTables();
-    });
-  }
   renderAssessmentBatchTables();
 }
 
@@ -5693,7 +5705,7 @@ function zoneProfileSignificance(profile) {
 
 function renderZoneProfileResult() {
   const current=state.lastZoneProfile;if(!current)return;
-  byId('zone-profile-result').innerHTML=`<div class="zone-profile-grid">${current.profiles.map((profile,index)=>`<article class="zone-profile-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(profile.parameter)}</h3><button class="command" type="button" data-zone-profile-export="${index}">Export PNG</button></div><p class="zone-profile-source">${escapeHtml(current.sourceLabel)}${current.lot?` · Lot ${escapeHtml(current.lot)}`:''}</p><div class="metric-grid">${metric('Complete paired MRs',formatInteger(profile.completeCases))}${metric('Friedman p',formatProbability(profile.friedman.p))}${metric("Kendall's W",formatNumber(profile.friedman.kendallW,2))}${metric('Result',zoneProfileSignificance(profile))}</div><div class="chart-card"><canvas id="zone-profile-chart-${index}" aria-label="${escapeHtml(profile.parameter)} Zone 1 to 6 bar chart"></canvas></div>${renderZoneProfileTable(profile)}<details><summary>Significant Zone pairs</summary>${renderZoneProfilePairs(profile)}</details><p class="zone-profile-note">Trend: ${escapeHtml(profile.direction)} · Mean change per Zone: ${formatNumber(profile.slope,2)}. Friedman uses complete Zone 1–6 MR rows. Pairwise results use exact sign tests with Holm correction.</p></article>`).join('')}</div>`;
+  byId('zone-profile-result').innerHTML=`<div class="zone-profile-grid">${current.profiles.map((profile,index)=>`<article class="zone-profile-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(profile.parameter)}</h3><button class="command plots-only" type="button" data-zone-profile-export="${index}">Export PNG</button></div><p class="zone-profile-source">${escapeHtml(current.sourceLabel)}${current.lot?` · Lot ${escapeHtml(current.lot)}`:''}</p><div class="metric-grid">${metric('Complete paired MRs',formatInteger(profile.completeCases))}${metric('Friedman p',formatProbability(profile.friedman.p))}${metric("Kendall's W",formatNumber(profile.friedman.kendallW,2))}${metric('Result',zoneProfileSignificance(profile))}</div><div class="chart-card plots-only"><canvas id="zone-profile-chart-${index}" aria-label="${escapeHtml(profile.parameter)} Zone 1 to 6 bar chart"></canvas></div><div class="tables-only">${renderZoneProfileTable(profile)}<details><summary>Significant Zone pairs</summary>${renderZoneProfilePairs(profile)}</details></div><p class="zone-profile-note">Trend: ${escapeHtml(profile.direction)} · Mean change per Zone: ${formatNumber(profile.slope,2)}. Friedman uses complete Zone 1–6 MR rows. Pairwise results use exact sign tests with Holm correction.</p></article>`).join('')}</div>`;
   byId('zone-profile-result').querySelectorAll('[data-zone-profile-export]').forEach(button=>button.addEventListener('click',()=>runAction(()=>saveZoneProfileSnapshot(Number(button.dataset.zoneProfileExport)))));
   requestAnimationFrame(()=>current.profiles.forEach((profile,index)=>drawZoneProfile(byId(`zone-profile-chart-${index}`),profile,current)));
 }
@@ -5753,11 +5765,12 @@ async function createCorrelation() {
       plotHeaders: state.headers.slice(), plotRows: sourceRows.map(row => row.slice()), plotParameters: state.structuredParameters.slice(), plot: null };
     byId("correlation-result").innerHTML = `
       <div class="metric-grid">${metric("Results", result.results.length)}${metric("Numeric correlations", result.results.filter(item => item.r !== null).length)}${metric("Source rows", sourceRows.length)}${metric("Minimum N", result.minN)}</div>
-      <div class="section-heading"><h2>Structured Correlation</h2></div>
+      <div class="tables-only"><div class="section-heading"><h2>Structured Correlation</h2></div>
       <div class="table-wrap structured-correlation-table">${renderStructuredCorrelationTable(result)}</div>
       <button type="button" class="command" id="show-structured-conclusion">Show conclusion</button>
       <details id="structured-conclusion" hidden><summary>Correlation conclusion</summary><div id="structured-conclusion-text"></div></details>
-      <div id="structured-plot-result"></div>`;
+      <details id="structured-history" hidden open><summary>Removal history</summary><div id="structured-trim-history" class="table-wrap"></div></details></div>
+      <div class="plots-only" id="structured-plot-result"><p class="result-note">Choose Plot beside a method in Tables to view its correlation.</p></div>`;
     byId("show-structured-conclusion").addEventListener("click", showStructuredConclusion);
     byId("correlation-result").querySelectorAll("[data-structured-plot]").forEach(button => button.addEventListener("click", () => runAction(() => plotStructuredCorrelation(Number(button.dataset.structuredPlot)))));
     setStatus(`${result.results.length} structured correlation results.`, false, true);
@@ -5858,7 +5871,6 @@ function plotStructuredCorrelation(index) {
     <label>Remove<select id="structured-trim-side"><option value="largest">Largest</option><option value="smallest">Smallest</option></select></label>
     <label>Pairs to exclude<input id="structured-trim-count" type="number" min="0" step="1" value="0"></label></div>
     <div class="button-row"><button class="command" id="structured-trim-apply" type="button">Apply exclusion</button><button class="command" id="structured-trim-undo" type="button">Undo last removal</button><button class="command" id="structured-trim-reset" type="button">Reset</button><button class="command" id="structured-update-table" type="button">Update table</button></div>
-    <details open><summary>Removal history</summary><div id="structured-trim-history" class="table-wrap"></div></details>
     <p id="structured-plot-stats"></p>
     <div class="chart-card"><canvas id="structured-correlation-chart" aria-label="${escapeHtml(result.method)} correlation plot"></canvas></div>`;
   byId("save-structured-plot").addEventListener("click", () => runAction(saveStructuredPlot));
@@ -5885,7 +5897,9 @@ function plotStructuredCorrelation(index) {
     byId("structured-trim-count").value = options.count;
     byId("structured-trim-method").dispatchEvent(new Event("change"));
   }
-  requestAnimationFrame(() => { drawStructuredPlot(); byId("structured-plot-result")?.scrollIntoView({ block: "nearest" }); });
+  byId("structured-history").hidden=false;
+  byId("structured-plot-result").dispatchEvent(new CustomEvent("result-view",{bubbles:true,detail:"plots"}));
+  requestAnimationFrame(drawStructuredPlot);
 }
 
 function applyStructuredTrim(reset) {
@@ -5972,10 +5986,6 @@ function renderCorrelationResult() {
   const current = state.lastCorrelation;
   if (!current) return;
   const { result } = current;
-  const displayPairs = [
-    ...result.pairs.filter((pair) => !pair.included),
-    ...result.pairs.filter((pair) => pair.included)
-  ];
   const valueBand=current.analysisType==='value-band';
   byId("correlation-result").innerHTML = `
     <div class="metric-grid">
@@ -5987,7 +5997,7 @@ function renderCorrelationResult() {
       ${metric("Slope", formatNumber(result.slope, 4))}
     </div>
     ${valueBand?`<p class="result-note">${result.methodLabel} · ${result.groupAxis.toUpperCase()} bands of ${formatNumber(result.bandWidth,4)} · ≥${formatInteger(result.minimumLots)} Lots. X and Y show ±1 sample SD across ${result.unit}.${result.skipped?" Skipped "+formatInteger(result.skipped)+" pairs missing required IDs.":""}</p>`:''}
-    <div class="correlation-comparison-grid ${current.comparison?'has-comparison':''}">
+    <div class="plots-only"><div class="correlation-comparison-grid ${current.comparison?'has-comparison':''}">
       <article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(current.sourceLabel || state.source)}${current.selectedLot?` · Lot ${escapeHtml(current.selectedLot)}`:''}</h3><button id="export-correlation-png" class="command" type="button">Export PNG</button></div><canvas id="correlation-chart" aria-label="Primary matched-zone correlation scatter plot"></canvas></article>
       ${current.comparison?`<article class="chart-card"><div class="assessment-plot-toolbar"><h3>${escapeHtml(current.comparison.sourceLabel)}${current.comparison.selectedLot?` · Lot ${escapeHtml(current.comparison.selectedLot)}`:''}</h3><button id="export-correlation-comparison-png" class="command" type="button">Export PNG</button></div><canvas id="correlation-comparison-chart" aria-label="Comparison matched-zone correlation scatter plot"></canvas></article>`:''}
     </div>
@@ -5997,11 +6007,39 @@ function renderCorrelationResult() {
         <p>Blue: Primary · Orange: Comparison · Shared X and Y scales</p>
         <canvas id="correlation-overlay-chart" aria-label="Overlaid primary and comparison correlation plot"></canvas>
       </section>`:''}
-    <div class="table-wrap mini-table">${renderTable(valueBand?bandTable(displayPairs.slice(0,120)):[
-      ["Lot", "MR N", "Zone", "X", "Y", "Status"],
-      ...displayPairs.slice(0, 80).map((pair) => [pair.lot, pair.batch, `Zone ${pair.zone}`, pair.x, pair.y, pair.included ? "Included" : `Excluded: ${pair.exclusionReason || "Extreme"}`])
-    ])}</div>
+    </div>
+    <div class="tables-only" id="correlation-tables"></div>
   `;
+  // Page through all pairs without mounting thousands of rows on the plot screen.
+  for (const [i,series] of [current,current.comparison].entries()) {
+    if (!series) continue;
+    const pairs = series.result.pairs;
+    const ordered = [...pairs.filter(p=>!p.included), ...pairs.filter(p=>p.included)];
+    const section = document.createElement("section");
+    const size = 100;
+    let start = 0;
+    section.innerHTML = `<h3>${i?"Comparison":"Primary"} · ${escapeHtml(series.yParameter)} vs ${escapeHtml(series.xParameter)} · ${escapeHtml(correlationFigureDetails(series).source)}</h3>
+      <div class="compact-actions" ${ordered.length<=size?"hidden":""}><button class="command" type="button">Previous</button><span role="status"></span><button class="command" type="button">Next</button></div>
+      <div class="table-wrap" data-fold-managed="true"></div>`;
+    byId("correlation-tables").append(section);
+    const [previous,next] = section.querySelectorAll("button");
+    const host = section.querySelector(".table-wrap");
+    function page(offset) {
+      start = offset;
+      const rows = ordered.slice(start,start+size);
+      host.innerHTML = renderTable(valueBand?bandTable(rows):[
+        ["Lot","MR N","Zone","X","Y","Status"],
+        ...rows.map(p=>[p.lot,p.batch,`Zone ${p.zone}`,p.x,p.y,p.included?"Included":`Excluded: ${p.exclusionReason || "Extreme"}`])
+      ]);
+      host.scrollTop=0;
+      previous.disabled=start===0;
+      next.disabled=start+size>=ordered.length;
+      section.querySelector('[role="status"]').textContent=`${start+1}–${start+rows.length} / ${formatInteger(ordered.length)}`;
+    }
+    previous.onclick=()=>page(start-size);
+    next.onclick=()=>page(start+size);
+    page(0);
+  }
   byId('export-correlation-png').addEventListener('click',()=>runAction(()=>saveCorrelationSnapshot(false)));
   byId('export-correlation-comparison-png')?.addEventListener('click',()=>runAction(()=>saveCorrelationSnapshot(true)));
   byId('correlation-overlay-toggle')?.addEventListener('change',event=>{current.overlayVisible=event.target.checked;byId('correlation-overlay-section').hidden=!current.overlayVisible;if(current.overlayVisible)requestAnimationFrame(()=>drawCorrelationOverlay(byId('correlation-overlay-chart'),current));});
