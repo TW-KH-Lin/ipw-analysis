@@ -13,13 +13,13 @@
   "categories": ["productivity", "utilities"],
   "icons": [
     {
-      "src": "../icons/ipw-192.png",
+      "src": "../complaint-workspace/icons/ipw-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "../icons/ipw-512.png",
+      "src": "../complaint-workspace/icons/ipw-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

@@ -1,4 +1,4 @@
-import { applyWorkspace2SourceOutliers, resetWorkspace2SourceOutliers, workspace2SourceOutlierState } from '../workspace2-app.js?v=1';
+import { applyWorkspace2SourceOutliers, resetWorkspace2SourceOutliers, workspace2SourceOutlierState } from '../workspace2-app.js?v=2';
 const methods = new Set(['huber', 'percentile', 'iqr']);
 let lastChoice = null, applying = false;
 function enhancePlot() {

@@ -51,8 +51,8 @@ import {
   getZmPlanSpecification
 } from "./v90-analysis.js?v=6";
 
-import { classificationIncludesKeyword, updateWorkbookClassifications } from "./lot-classification.js?v=2";
-import { buildStructuredCorrelation, structuredParameters, replayStructuredExclusions, structuredConclusions } from "./structured-correlation.js?v=10";
+import { classificationIncludesKeyword, updateWorkbookClassifications } from "./complaint-workspace/lot-classification.js?v=2";
+import { buildStructuredCorrelation, structuredParameters, replayStructuredExclusions, structuredConclusions } from "./complaint-workspace/structured-correlation.js?v=10";
 
 const state = {
   workbook: null,

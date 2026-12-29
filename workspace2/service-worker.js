@@ -1,26 +1,26 @@
-const CACHE_NAME = "ipw-workspace2-v19-three-source-options";
+const CACHE_NAME = "ipw-workspace2-v20-shared-assets";
 const APP_SHELL = [
-  "./source-outliers.js?v=2", "./source-outliers-ui.js?v=2",
-  "../images/correlation-overall-guide.png",
-  "../images/correlation-zone-guide.png",
+  "./source-outliers.js?v=2", "./source-outliers-ui.js?v=3",
+  "../complaint-workspace/images/correlation-overall-guide.png",
+  "../complaint-workspace/images/correlation-zone-guide.png",
   "./index.html",
-  "../workspace/workspace.css?v=2",
+  "../complaint-workspace/workspace/workspace.css?v=2",
   "../workspace/workspace-ui.js?v=4", "./workspace2.css?v=2", "./workspace2-ui.js?v=1",
   "./manifest.webmanifest",
-  "../iphone.css?v=27",
-  "../workspace2-app.js?v=1",
-  "../structured-correlation.js?v=10",
-  "../lot-classification.js?v=2",
+  "../complaint-workspace/iphone.css?v=27",
+  "../workspace2-app.js?v=2",
+  "../complaint-workspace/structured-correlation.js?v=10",
+  "../complaint-workspace/lot-classification.js?v=2",
   "../foldable-ui.js?v=6",
   "../local-preferences.js?v=1",
-  "../analysis.js?v=17",
+  "../analysis.js?v=12", "../analysis.js?v=13", "../analysis.js?v=17",
   "../v90-analysis.js?v=6",
   "../clean-data.js?v=2",
   "../data-management.js?v=4",
-  "../vendor/xlsx.full.min.js",
-  "../icons/ipw-180.png",
-  "../icons/ipw-192.png",
-  "../icons/ipw-512.png"
+  "../complaint-workspace/vendor/xlsx.full.min.js",
+  "../complaint-workspace/icons/ipw-180.png",
+  "../complaint-workspace/icons/ipw-192.png",
+  "../complaint-workspace/icons/ipw-512.png"
 ];
 
 self.addEventListener("install", (event) => {
