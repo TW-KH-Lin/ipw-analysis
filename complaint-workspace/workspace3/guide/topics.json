@@ -1,0 +1,1415 @@
+[
+  {
+    "page": 3,
+    "tool": "Data overview",
+    "images": [
+      "lookup"
+    ],
+    "zh-Hant": {
+      "title": "開啟檔案與查找批次",
+      "lead": "工作簿是整份 Excel 檔，工作表是檔內的一頁。先確定目前分析的是哪一份檔案。",
+      "steps": [
+        "按 Add workbooks，選 Demo_ZM9.xlsx。電腦也可以把檔案拖到首頁。",
+        "展開 Workbooks & Lot lookup。若載入多份檔案，先核對 Active workbook。",
+        "展開 Lot lookup，輸入完整批號 2500001，按 Find Lot in all workbooks，再選 Use this workbook for analysis。"
+      ],
+      "note": "範例找到 16 列。模擬檔未填膜種，顯示 unconfirmed 時請查原始紀錄，不能只從檔名推定。"
+    },
+    "en": {
+      "title": "Opening files and finding a lot",
+      "lead": "A workbook is the Excel file. A worksheet is a tab inside it. Check which file is active before analysing a lot.",
+      "steps": [
+        "Choose Add workbooks and open Demo_ZM9.xlsx. On a computer you can also drop the file onto the start page.",
+        "Expand Workbooks & Lot lookup. If you loaded several files, check Active workbook.",
+        "Expand Lot lookup, enter the full number 2500001 and click Find Lot in all workbooks. Choose Use this workbook for analysis."
+      ],
+      "note": "The example returns 16 rows. The demo has no membrane designation. If you see unconfirmed, check the original records before assigning a type."
+    },
+    "de": {
+      "title": "Dateien öffnen und Chargen finden",
+      "lead": "Eine Arbeitsmappe ist die Excel-Datei. Sie enthält ein oder mehrere Arbeitsblätter. Prüfen Sie vor der Analyse, welche Datei aktiv ist.",
+      "steps": [
+        "Öffnen Sie Demo_ZM9.xlsx über Add workbooks. Am Computer können Sie die Datei auch auf die Startseite ziehen.",
+        "Öffnen Sie Workbooks & Lot lookup. Bei mehreren Dateien prüfen Sie die Auswahl unter Active workbook.",
+        "Geben Sie unter Lot lookup die vollständige Chargennummer 2500001 ein. Klicken Sie auf Find Lot in all workbooks und dann auf Use this workbook for analysis."
+      ],
+      "note": "Im Beispiel erscheinen 16 Zeilen. Der Membrantyp fehlt in der Übungsdatei. Prüfen Sie bei unconfirmed die Originalunterlagen."
+    }
+  },
+  {
+    "page": 4,
+    "tool": "Data overview",
+    "images": [
+      "overview"
+    ],
+    "zh-Hant": {
+      "title": "看懂批次摘要",
+      "lead": "先核對批次數、母卷數和測值數，才能判斷後面的圖用了哪些資料。",
+      "steps": [
+        "在 Workbook overview 確認有 384 列、24 個 Lot 和 3 個分區參數。",
+        "在 Summary 選 Ref_A。每列代表一個批次，Mean 是平均值，Sigma 是標準差，Min 和 Max 是極值。",
+        "到單批預覽選 Lot 與參數，逐一核對母卷編號 MR N 和 Zone 1–6 的數值。"
+      ],
+      "note": "批次 2500001 的平均值約 6.26。每批 16 支母卷，每支 6 區，資料完整時每批有 96 個測值，全檔有 2,304 個。"
+    },
+    "en": {
+      "title": "Reading the lot summary",
+      "lead": "Check how many lots, master rolls and measurements contribute to the analysis.",
+      "steps": [
+        "In Workbook overview verify 384 rows, 24 lots and three parameters with zone readings.",
+        "Choose Ref_A in Summary. Each row represents a lot. Mean is the average, Sigma the standard deviation, and Min and Max the extremes.",
+        "In the single-lot preview choose the lot and parameter. Check the master roll number (MR N) and readings for Zones 1–6."
+      ],
+      "note": "Lot 2500001 has a mean of about 6.26. With 16 rolls and six complete zones per roll, each lot contributes 96 readings, or 2,304 for the file."
+    },
+    "de": {
+      "title": "Chargenübersicht lesen",
+      "lead": "Prüfen Sie, wie viele Chargen, Mutterrollen und Messwerte in die Analyse eingehen.",
+      "steps": [
+        "Unter Workbook overview sehen Sie 384 Zeilen, 24 Chargen und drei Parameter mit Zonenwerten.",
+        "Wählen Sie unter Summary den Parameter Ref_A. Jede Zeile steht für eine Charge. Mean zeigt den Mittelwert, Sigma die Standardabweichung, Min und Max die Extremwerte.",
+        "Wählen Sie in der Einzelansicht Charge und Parameter. Prüfen Sie die Nummer der Mutterrolle (MR N) und die Werte der Zonen 1–6."
+      ],
+      "note": "Charge 2500001 hat einen Mittelwert von etwa 6,26. Bei 16 Rollen und sechs vollständig gemessenen Zonen ergeben sich 96 Messwerte je Charge und 2.304 je Datei."
+    }
+  },
+  {
+    "page": 5,
+    "tool": "Dataset & filters",
+    "images": [
+      "dates"
+    ],
+    "zh-Hant": {
+      "title": "限定日期與分析對象",
+      "lead": "先限縮製造日期，再挑批次。這能避免把其他生產期間的資料混入群組。",
+      "steps": [
+        "展開 Dataset & filters，在 Source 選 Clean_Data。勾 Limit to period，設定 2025 年 1 月 1 日到 8 日。",
+        "在 Filter by 選 Selected lots，核對清單。也可用 Classification、Classification keyword 或 Type 縮小範圍。",
+        "到分析工具選 Filtered lots 或 Filtered data，核對結果的批次數。做下一頁練習前取消日期限制，改回 All data。"
+      ],
+      "note": "這段期間應有 8 批。若要沿用手選清單，請選篩選範圍，並在改條件後重跑。"
+    },
+    "en": {
+      "title": "Restricting dates and lots",
+      "lead": "Set the production period first so the selection list only offers lots from the intended period.",
+      "steps": [
+        "Open Dataset & filters and select Clean_Data under Source. Enable Limit to period and enter 1–8 January 2025.",
+        "Choose Selected lots under Filter by and check the list. You can also narrow it by Classification, Classification keyword or Type.",
+        "Choose Filtered lots or Filtered data in the analysis and verify the lot count. Before the next exercise, clear the date limit and return to All data."
+      ],
+      "note": "Expect eight lots for these dates. To carry a manual selection forward, use the filtered scope. Rerun after changing the filters."
+    },
+    "de": {
+      "title": "Zeitraum und Chargen eingrenzen",
+      "lead": "Legen Sie zuerst den Produktionszeitraum fest. Dann stehen nur die passenden Chargen zur Auswahl.",
+      "steps": [
+        "Öffnen Sie Dataset & filters und wählen Sie unter Source das Blatt Clean_Data. Aktivieren Sie Limit to period für den 1. bis 8. Januar 2025.",
+        "Wählen Sie unter Filter by die Option Selected lots. Prüfen Sie die Liste. Weitere Filter sind Classification, Classification keyword und Type.",
+        "Wählen Sie in der Analyse Filtered lots oder Filtered data und prüfen Sie die Chargenzahl. Heben Sie vor der nächsten Übung die Zeitgrenze auf und wählen Sie All data."
+      ],
+      "note": "Für diesen Zeitraum erwarten Sie acht Chargen. Verwenden Sie für eine manuelle Auswahl den gefilterten Datenumfang. Starten Sie die Analyse nach Änderungen erneut."
+    }
+  },
+  {
+    "page": 6,
+    "tool": "Dataset & filters",
+    "images": [
+      "mean",
+      "saved"
+    ],
+    "zh-Hant": {
+      "title": "用平均值分組與合併",
+      "lead": "用一個參數的批次平均值建立幾組資料，就能比較同一張工作表中的不同批次。",
+      "steps": [
+        "在 Mean groups 選 Ref_A，輸入 10, 20，按 Apply mean groups。分界值 10 屬於中間組，20 屬於最高組。",
+        "要合併低值與高值組，勾第一、第三列。輸入 Outer bands，按 Save Lot group。",
+        "在 Saved Lot groups 選 Outer bands，按 Use as filtered lots。若要分開比較，請在高斯設定中逐列選原來的三組。"
+      ],
+      "note": "三組各 8 批，合併後有 16 批。若要用小數分界，請用小數點，逗號用來分隔不同分界值。"
+    },
+    "en": {
+      "title": "Grouping by mean and combining groups",
+      "lead": "Use lot means for one parameter to compare subsets of the same worksheet.",
+      "steps": [
+        "In Mean groups select Ref_A, enter 10, 20 and click Apply mean groups. A mean of 10 enters the middle group and 20 enters the highest.",
+        "To combine low and high lots, check the first and third rows. Enter Outer bands and click Save Lot group.",
+        "In Saved Lot groups choose Outer bands and click Use as filtered lots. To compare the three original groups, select each separately in Gaussian fit."
+      ],
+      "note": "Each group contains eight lots. The combined selection has 16. Use a decimal point for fractions and a comma between boundaries."
+    },
+    "de": {
+      "title": "Nach Mittelwert gruppieren und zusammenfassen",
+      "lead": "Vergleichen Sie Teilmengen eines Arbeitsblatts anhand der Chargenmittelwerte eines Parameters.",
+      "steps": [
+        "Wählen Sie in Mean groups den Parameter Ref_A. Geben Sie 10, 20 ein und klicken Sie auf Apply mean groups. 10 gehört zur mittleren, 20 zur oberen Gruppe.",
+        "Für die unteren und oberen Chargen markieren Sie die erste und dritte Zeile. Geben Sie Outer bands ein und klicken Sie auf Save Lot group.",
+        "Wählen Sie unter Saved Lot groups den Eintrag Outer bands und dann Use as filtered lots. Für den Einzelvergleich wählen Sie in Gaussian fit jede der drei Gruppen separat."
+      ],
+      "note": "Jede Gruppe enthält acht Chargen, die gemeinsame Auswahl 16. Verwenden Sie einen Punkt als Dezimalzeichen und ein Komma zwischen den Grenzen."
+    }
+  },
+  {
+    "page": 7,
+    "tool": "Lots & classification",
+    "images": [
+      "range",
+      "class"
+    ],
+    "zh-Hant": {
+      "title": "依批號建群組與分類",
+      "lead": "批號範圍適合連續生產的批次。分類適合跨日期追蹤同一項試驗。",
+      "steps": [
+        "在 Dataset & filters 展開 Lot range groups，起迄選 2500001 和 2500071，命名 January A，按 Save & apply range。",
+        "下次從 Saved groups 選名稱，再按 Apply group。這個範圍含首尾，範例有 8 批。",
+        "到 Lots & classification，搜尋 2500011，或在 Selected Lot 選該批，輸入 Trial A，按 Apply to Lot。"
+      ],
+      "note": "要保留分類，按 Save Classifications to Workbook，再重新開啟存下的檔案確認。建立範圍群組不會改寫 Excel 的分類。"
+    },
+    "en": {
+      "title": "Lot ranges and classification",
+      "lead": "A number range captures consecutive lots. A classification can link trial lots across dates.",
+      "steps": [
+        "In Dataset & filters expand Lot range groups. Choose 2500001 through 2500071, name the range January A and click Save & apply range.",
+        "To reuse it, select the name under Saved groups and click Apply group. Both ends are included, giving eight lots here.",
+        "In Lots & classification search for 2500011 or choose it under Selected Lot. Enter Trial A and click Apply to Lot."
+      ],
+      "note": "To keep the classification, use Save Classifications to Workbook and reopen the saved file to verify it. A range group leaves the Excel classification unchanged."
+    },
+    "de": {
+      "title": "Nummernbereich und Klassifizierung",
+      "lead": "Ein Nummernbereich umfasst aufeinanderfolgende Chargen. Eine Klassifizierung verbindet Versuche über mehrere Zeiträume.",
+      "steps": [
+        "Öffnen Sie unter Dataset & filters die Lot range groups. Wählen Sie 2500001 bis 2500071, geben Sie January A ein und klicken Sie auf Save & apply range.",
+        "Zum Wiederverwenden wählen Sie den Namen unter Saved groups und dann Apply group. Beide Grenzen zählen mit, hier also acht Chargen.",
+        "Suchen Sie in Lots & classification nach 2500011 oder wählen Sie die Charge unter Selected Lot aus. Geben Sie Trial A ein und klicken Sie auf Apply to Lot."
+      ],
+      "note": "Mit Save Classifications to Workbook speichern Sie die Klassifizierung. Prüfen Sie die gespeicherte Datei erneut. Die Bereichsgruppe lässt die Klassifizierung in Excel unverändert."
+    }
+  },
+  {
+    "page": 8,
+    "tool": "Clean data",
+    "images": [
+      "clean"
+    ],
+    "zh-Hant": {
+      "title": "建立原始與校正資料表",
+      "lead": "從 Auswertung 產生分析用的分區欄位與摘要。保留原始檔方便核對。",
+      "steps": [
+        "在 Create 選 Clean_Data，按 Build Data and Summary。檢查列數、批次數和排除項目。",
+        "若需溫濕度校正，改選 Clean_Data_Cor。輸入參考溫度與相對濕度，再按 Create Corrected Data and Summary。",
+        "核對 Rows corrected、Rows unchanged 及缺漏欄位。到 Dataset & filters 的 Source 切換產生的資料表。"
+      ],
+      "note": "圖示用 21 °C 和 55% 作練習，384 列完成校正。實際參考值依製程設定。要比較差異，請用同一批次、參數與區域。"
+    },
+    "en": {
+      "title": "Building clean and corrected data",
+      "lead": "Build zone columns and a summary from Auswertung. Keep the original file for verification.",
+      "steps": [
+        "Under Create choose Clean_Data and click Build Data and Summary. Check the row and lot counts and exclusions.",
+        "For environmental correction choose Clean_Data_Cor. Enter the reference temperature and relative humidity, then click Create Corrected Data and Summary.",
+        "Review Rows corrected, Rows unchanged and missing inputs. Switch generated sheets with Source in Dataset & filters."
+      ],
+      "note": "The example uses 21 °C and 55% and corrects 384 rows. Use the reference values for your process. Hold lots, parameter and zones constant when comparing sheets."
+    },
+    "de": {
+      "title": "Bereinigte und korrigierte Daten erstellen",
+      "lead": "Erzeugen Sie aus Auswertung die Zonenwerte und eine Zusammenfassung. Bewahren Sie die Originaldatei zum Abgleich auf.",
+      "steps": [
+        "Wählen Sie unter Create das Blatt Clean_Data und klicken Sie auf Build Data and Summary. Prüfen Sie Zeilen, Chargen und Ausschlüsse.",
+        "Für die Temperatur- und Feuchtekorrektur wählen Sie Clean_Data_Cor. Geben Sie Temperatur und relative Feuchte als Referenz ein und klicken Sie auf Create Corrected Data and Summary.",
+        "Prüfen Sie Rows corrected, Rows unchanged und fehlende Eingaben. Wechseln Sie unter Dataset & filters mit Source das Blatt."
+      ],
+      "note": "Bei 21 °C und 55 % wurden im Beispiel 384 Zeilen korrigiert. Verwenden Sie Ihre Prozessvorgaben. Vergleichen Sie dieselben Chargen, Parameter und Zonen."
+    }
+  },
+  {
+    "page": 9,
+    "tool": "Merge & import",
+    "images": [
+      "merge"
+    ],
+    "zh-Hant": {
+      "title": "把新批次加入工作簿",
+      "lead": "用 Merge new lots 擴充資料列。若只是補入新欄位，請看下一頁。",
+      "steps": [
+        "以 Demo_ZM9.xlsx 的副本作為 Active workbook。在 Merge new lots 按 Choose New Lot Excel File，開啟 Demo_ZM17.xlsx。",
+        "檢查來源工作表、Rows to add、Duplicates 和 Incomplete。本例應有 24 個新批次、384 列，重複和不完整都為 0。",
+        "確認後按 Merge New Lots。程式會擴充 Auswertung，重建 Clean_Data 與 Summary，並下載合併檔。"
+      ],
+      "note": "重新開啟合併檔，確認兩批來源都在。這個練習合計 48 批。下一頁請重新載入未合併的 Demo_ZM9.xlsx。"
+    },
+    "en": {
+      "title": "Adding new lots to a workbook",
+      "lead": "Merge new lots adds rows. To add measurement columns to existing rows, turn to the next page.",
+      "steps": [
+        "Use a copy of Demo_ZM9.xlsx as Active workbook. Under Merge new lots click Choose New Lot Excel File and open Demo_ZM17.xlsx.",
+        "Check the source sheet, Rows to add, Duplicates and Incomplete. Expect 24 new lots, 384 rows and zero duplicate or incomplete entries.",
+        "Click Merge New Lots. The app extends Auswertung, rebuilds Clean_Data and Summary and downloads the merged copy."
+      ],
+      "note": "Reopen the copy and check that both sets are present. This exercise gives 48 lots. Reload the original Demo_ZM9.xlsx for the next page."
+    },
+    "de": {
+      "title": "Neue Chargen hinzufügen",
+      "lead": "Merge new lots ergänzt Zeilen. Wie Sie zusätzliche Messspalten übernehmen, zeigt die nächste Seite.",
+      "steps": [
+        "Verwenden Sie eine Kopie von Demo_ZM9.xlsx als Active workbook. Öffnen Sie unter Merge new lots mit Choose New Lot Excel File die Datei Demo_ZM17.xlsx.",
+        "Prüfen Sie Quellblatt, Rows to add, Duplicates und Incomplete. Erwartet werden 24 neue Chargen und 384 Zeilen ohne doppelte oder unvollständige Einträge.",
+        "Klicken Sie auf Merge New Lots. Die App erweitert Auswertung, erstellt Clean_Data und Summary neu und lädt die zusammengeführte Kopie herunter."
+      ],
+      "note": "Öffnen Sie die Kopie erneut. Beide Quellen ergeben hier 48 Chargen. Laden Sie für die nächste Seite die ursprüngliche Demo_ZM9.xlsx."
+    }
+  },
+  {
+    "page": 10,
+    "tool": "Merge & import",
+    "images": [
+      "import"
+    ],
+    "zh-Hant": {
+      "title": "將參數匯入既有的 Auswertung",
+      "lead": "用 ChargenNr、Nummer 和 Probentyp 三個欄位配對。請核對這三個欄位的值。",
+      "steps": [
+        "在 Import Parameters into Auswertung 開啟 Extra.xlsx，選 Extra。確認 Matched rows 為 384，未配對與重複鍵都為 0。",
+        "在 Current Auswertung Parameters 查現有欄位，切到 Parameters to Add 勾選 6 欄。若要保留既有測值，請勿勾 Overwrite existing non-empty values。",
+        "需要同步更新衍生表時才勾 Rebuild Clean_Data and Summary。按 Add Selected Parameters，等待處理完成。"
+      ],
+      "note": "本例新增 FuE Glanzwert Luftseite 1–6。它與 IPW 欄位代表不同量測，請保留原始前綴。"
+    },
+    "en": {
+      "title": "Importing columns into Auswertung",
+      "lead": "The app matches rows on ChargenNr, Nummer and Probentyp together. Check all three keys.",
+      "steps": [
+        "Under Import Parameters into Auswertung open Extra.xlsx and choose Extra. Verify 384 matched rows, zero unmatched rows and no duplicate keys.",
+        "Review Current Auswertung Parameters. In Parameters to Add check six columns. Leave Overwrite existing non-empty values off to protect existing readings.",
+        "Enable Rebuild Clean_Data and Summary only if you want to update the derived sheets. Click Add Selected Parameters and wait for completion."
+      ],
+      "note": "The example adds FuE Glanzwert Luftseite 1–6. FuE and IPW identify different measurements. Preserve the prefixes."
+    },
+    "de": {
+      "title": "Spalten in Auswertung übernehmen",
+      "lead": "Die App gleicht ChargenNr, Nummer und Probentyp gemeinsam ab. Prüfen Sie alle drei Schlüssel.",
+      "steps": [
+        "Öffnen Sie unter Import Parameters into Auswertung die Datei Extra.xlsx und wählen Sie Extra. Prüfen Sie die 384 Treffer. Es gibt keine fehlenden Zuordnungen oder doppelten Schlüssel.",
+        "Prüfen Sie Current Auswertung Parameters und markieren Sie unter Parameters to Add sechs Spalten. Lassen Sie Overwrite existing non-empty values zum Schutz vorhandener Werte deaktiviert.",
+        "Aktivieren Sie Rebuild Clean_Data and Summary nur bei Bedarf. Klicken Sie auf Add Selected Parameters und warten Sie auf den Abschluss."
+      ],
+      "note": "Hier kommen FuE Glanzwert Luftseite 1–6 hinzu. Die Präfixe FuE und IPW kennzeichnen unterschiedliche Messungen. Behalten Sie beide bei."
+    }
+  },
+  {
+    "page": 11,
+    "tool": "Merge & import",
+    "images": [
+      "added"
+    ],
+    "zh-Hant": {
+      "title": "驗證匯入與另存新檔",
+      "lead": "匯入完成後，先確認目標表真的有新欄位，再另存檔案。",
+      "steps": [
+        "按 Refresh Parameter Tables，查看 Current Auswertung Parameters。本例由 20 欄變成 26 欄，提示 6 of 6 added parameters verified。",
+        "等到 Workbook ready 顯示檔名及非零大小，再按 Save Workbook As…，選擇新檔名。",
+        "從下載位置重新開啟 Excel，在 Auswertung 按三個鍵抽查一列。若沒勾重建，需另行更新 Clean_Data 才能分析新欄。"
+      ],
+      "note": "若按鈕仍為灰色，先查有沒有可寫入的配對值，以及是否已按加入。0 KB 的檔案請勿覆蓋原始檔。"
+    },
+    "en": {
+      "title": "Verifying and saving the import",
+      "lead": "Verify the new columns in the destination before saving a separate copy.",
+      "steps": [
+        "Click Refresh Parameter Tables and check Current Auswertung Parameters. The count rises from 20 to 26 and the app confirms six of six additions.",
+        "Wait for Workbook ready with a file name and a nonzero byte count. Click Save Workbook As… and choose a new name.",
+        "Reopen the downloaded Excel file. Spot-check a row in Auswertung using all three keys. If you skipped the rebuild, refresh Clean_Data before analysing the new fields."
+      ],
+      "note": "If saving is disabled, check for writable matches and confirm you ran Add Selected Parameters. Never replace the original with a 0 KB file."
+    },
+    "de": {
+      "title": "Import prüfen und Kopie speichern",
+      "lead": "Prüfen Sie vor dem Speichern die neuen Spalten im Zielblatt.",
+      "steps": [
+        "Klicken Sie auf Refresh Parameter Tables und prüfen Sie Current Auswertung Parameters. Die Zahl steigt von 20 auf 26. Die App bestätigt alle sechs neuen Spalten.",
+        "Warten Sie, bis Workbook ready einen Namen und eine Dateigröße über null anzeigt. Wählen Sie Save Workbook As… und einen neuen Namen.",
+        "Öffnen Sie die Datei erneut und prüfen Sie in Auswertung eine Zeile anhand aller drei Schlüssel. Aktualisieren Sie bei Bedarf Clean_Data vor der Analyse der neuen Spalten."
+      ],
+      "note": "Bleibt die Schaltfläche inaktiv, prüfen Sie, ob passende Werte vorliegen und Add Selected Parameters ausgeführt wurde. Überschreiben Sie das Original nie mit einer 0-KB-Datei."
+    }
+  },
+  {
+    "page": 12,
+    "tool": "Data labels",
+    "images": [
+      "labels",
+      "manual"
+    ],
+    "zh-Hant": {
+      "title": "標記客訴與量測位置",
+      "lead": "將問題連到批號、母卷、區域和參數，日後便能查回原始測點。",
+      "steps": [
+        "手動標記時選 Lot、MR N、Zone 和參數。若已知機台、卷寬與成品卷號，可用位置換算。",
+        "核對預覽，填入 Label 和必要備註，按 Save Label to Workbook。要移除時先核對位置，再用 Remove Label。",
+        "匯入客訴可用 Open PDF or MSG files。檢查自動標記，處理尚未配對的項目，按 Mark reviewed items，再用 Download labeled IPW copy 保存。"
+      ],
+      "note": "PDF 需要可選取的文字。郵件附件要另外載入。若整批標錯，先用 Undo last import batch，再重新核對。"
+    },
+    "en": {
+      "title": "Labelling complaints and readings",
+      "lead": "Connect a reported problem to a lot, master roll, zone and parameter so the original reading can be traced.",
+      "steps": [
+        "For manual labels select Lot, MR N, Zone and parameters. If known, use the machine, roll width and final roll number to locate the zone.",
+        "Check the preview, enter Label and notes, then use Save Label to Workbook. Verify the location before using Remove Label.",
+        "Choose Open PDF or MSG files for complaints. Review automatic marks, resolve outstanding items and click Mark reviewed items. Keep the changes with Download labeled IPW copy."
+      ],
+      "note": "PDFs need selectable text. Open email attachments separately. If a batch was marked incorrectly, use Undo last import batch and review it again."
+    },
+    "de": {
+      "title": "Reklamationen und Messwerte markieren",
+      "lead": "Verknüpfen Sie eine Meldung mit Charge, Mutterrolle, Zone und Parameter, um die Messung wiederzufinden.",
+      "steps": [
+        "Wählen Sie für eine manuelle Markierung Lot, MR N, Zone und Parameter. Alternativ bestimmen Sie die Zone über Maschine, Rollenbreite und Fertigrollennummer.",
+        "Prüfen Sie die Vorschau. Ergänzen Sie Label und Notizen und wählen Sie Save Label to Workbook. Prüfen Sie vor Remove Label die Position.",
+        "Öffnen Sie Berichte mit Open PDF or MSG files. Prüfen Sie automatische Zuordnungen, klären Sie offene Fälle und wählen Sie Mark reviewed items. Speichern Sie mit Download labeled IPW copy."
+      ],
+      "note": "PDFs brauchen auswählbaren Text. Öffnen Sie Mailanhänge separat. Mit Undo last import batch nehmen Sie den letzten Import zurück."
+    }
+  },
+  {
+    "page": 13,
+    "tool": "Gaussian fit",
+    "images": [
+      "fit"
+    ],
+    "zh-Hant": {
+      "title": "辨認單峰與多峰分布",
+      "lead": "直方圖顯示實際測值。綠色實線是模型估計的總分布，虛線代表各成分。",
+      "steps": [
+        "用原始 Demo_ZM9.xlsx，在 Settings 選 All lots、Ref_A 和 Zone 1–6。先試 Standard Gaussian。若極端值影響很大，可對照 Robust Gaussian (Huber)。",
+        "改選 Gaussian mixture 的 3 components，初始平均值留空或輸入 7, 15, 23。按 Run Gaussian Fit，打開 Plots。",
+        "在 Sum components 取消 C1、C2，只看 C3 對實線的貢獻，再勾回全部。到 Tables 查權重、μ 和 σ。"
+      ],
+      "note": "共 2,304 點，三個中心約 7.11、14.49、23.40。切換成分只改顯示的加總，原始資料與擬合參數都保留。"
+    },
+    "en": {
+      "title": "Fitting one peak or several",
+      "lead": "Bars show observed readings. The solid green curve is the fitted sum. Dashed curves show the components.",
+      "steps": [
+        "Open the original Demo_ZM9.xlsx. In Settings choose All lots, Ref_A and Zones 1–6. Start with Standard Gaussian. Try Robust Gaussian (Huber) if outliers dominate.",
+        "Select Gaussian mixture with 3 components. Leave the starting means blank or enter 7, 15, 23. Click Run Gaussian Fit and open Plots.",
+        "Under Sum components clear C1 and C2 to see C3 alone, then restore both. In Tables check the weights, means (μ) and standard deviations (σ)."
+      ],
+      "note": "The 2,304 readings give centres near 7.11, 14.49 and 23.40. Changing the sum preserves both the observations and the fitted parameters."
+    },
+    "de": {
+      "title": "Einen oder mehrere Gipfel anpassen",
+      "lead": "Die Balken zeigen Messwerte, die grüne Linie die Summe der angepassten Komponenten und die gestrichelten Linien die Einzelanteile.",
+      "steps": [
+        "Öffnen Sie Demo_ZM9.xlsx im Original. Wählen Sie unter Settings All lots, Ref_A und Zonen 1–6. Beginnen Sie mit Standard Gaussian. Bei Ausreißern testen Sie Robust Gaussian (Huber).",
+        "Wählen Sie Gaussian mixture mit 3 components. Lassen Sie die Startwerte frei oder geben Sie 7, 15, 23 ein. Wählen Sie Run Gaussian Fit und Plots.",
+        "Deaktivieren Sie unter Sum components C1 und C2, um C3 einzeln zu sehen. Aktivieren Sie beide wieder. Prüfen Sie unter Tables Gewichte, Mittelwerte (μ) und Standardabweichungen (σ)."
+      ],
+      "note": "Die 2.304 Werte ergeben Zentren bei etwa 7,11, 14,49 und 23,40. Die Auswahl der Summe lässt Messwerte und Modellparameter unverändert."
+    }
+  },
+  {
+    "page": 14,
+    "tool": "Gaussian fit",
+    "images": [
+      "gset"
+    ],
+    "zh-Hant": {
+      "title": "設定一組主資料與兩組比較",
+      "lead": "同一張工作表可分成三組並排比較。也可在不同列選單批、篩選批或全部批次。",
+      "steps": [
+        "依第 6 頁建立 Ref_A 平均值分組。Primary 選小於 10，Comparison 1 選 10 到未滿 20，Comparison 2 選 20 以上。",
+        "第一組比較沿用 Use primary。第二組比較沿用主參數及區域。三組都用同一工作表，Fit method 選 Standard Gaussian。",
+        "勾選六區，按 Run Gaussian Fit。到 Plots 核對三張圖的批號或群組名稱、N、μ、σ。"
+      ],
+      "note": "每組有 8 批、768 個測值。若只比兩批，在前兩列各選 Single lot 和不同批號，第三列選 No comparison。"
+    },
+    "en": {
+      "title": "Setting up three distributions",
+      "lead": "Compare three groups in one sheet, or mix single lots, filtered lots and the entire eligible population.",
+      "steps": [
+        "Create the Ref_A mean groups on page 6. Assign below 10 to Primary, 10 to below 20 to Comparison 1 and 20 or above to Comparison 2.",
+        "Keep Use primary for the first comparison. The second comparison uses the primary parameter and zones. Use the same sheet for all three and choose Standard Gaussian.",
+        "Check all six zones and click Run Gaussian Fit. Under Plots check each lot or group label, N, μ and σ."
+      ],
+      "note": "Expect eight lots and 768 readings per group. For two lots choose Single lot and a different lot number in each of the first two rows. Set the third to No comparison."
+    },
+    "de": {
+      "title": "Drei Verteilungen einrichten",
+      "lead": "Vergleichen Sie drei Gruppen eines Blatts oder kombinieren Sie Einzelchargen, gefilterte Chargen und den gesamten Datenumfang.",
+      "steps": [
+        "Bilden Sie die Ref_A-Gruppen von Seite 6. Wählen Sie für Primary unter 10, für Comparison 1 ab 10 bis unter 20 und für Comparison 2 ab 20.",
+        "Belassen Sie die erste Vergleichsreihe bei Use primary. Die zweite übernimmt Parameter und Zonen der Hauptreihe. Verwenden Sie dasselbe Blatt und Standard Gaussian.",
+        "Markieren Sie alle sechs Zonen und wählen Sie Run Gaussian Fit. Prüfen Sie unter Plots die Gruppenbezeichnungen sowie N, μ und σ."
+      ],
+      "note": "Jede Gruppe hat acht Chargen und 768 Werte. Für zwei Chargen wählen Sie in den ersten beiden Zeilen Single lot und unterschiedliche Nummern. Stellen Sie die dritte Zeile auf No comparison."
+    }
+  },
+  {
+    "page": 15,
+    "tool": "Gaussian fit",
+    "images": [
+      "overlay"
+    ],
+    "zh-Hant": {
+      "title": "疊圖比較三組分布",
+      "lead": "此例用藍色、橘色與淡綠色區分三組。縱軸為每單位的百分比密度。",
+      "steps": [
+        "在 Plots 勾 Show distribution overlay。先按 Fits only 看峰位和寬度，再按 Fits + bars 對照實測分布。",
+        "在 Visible traces 逐組勾選 Histogram、Mean 或 Fit。展開 Details 查看相同參數的擬合重疊比例。",
+        "按 Edit plot 調整圖例與線色，再用圖旁的 Export PNG 匯出。"
+      ],
+      "note": "重疊率描述兩條密度曲線共有的面積。它不是兩組相同的機率。"
+    },
+    "en": {
+      "title": "Overlaying three distributions",
+      "lead": "Blue, orange and light green identify the groups. The vertical scale is percentage density per unit.",
+      "steps": [
+        "Enable Show distribution overlay under Plots. Choose Fits only to compare peaks, then Fits + bars to check the observations.",
+        "Toggle Histogram, Mean and Fit per group under Visible traces. Open Details for fitted overlap on the same parameter.",
+        "Use Edit plot for colours and legend, then Export PNG next to the overlay."
+      ],
+      "note": "Overlap measures shared area under two densities. It does not give the probability that the groups are identical."
+    },
+    "de": {
+      "title": "Drei Verteilungen überlagern",
+      "lead": "Blau, Orange und Hellgrün kennzeichnen die Gruppen. Die Y-Achse zeigt die Dichte in Prozent je Einheit.",
+      "steps": [
+        "Aktivieren Sie unter Plots die Option Show distribution overlay. Vergleichen Sie die Gipfel mit Fits only und ergänzen Sie mit Fits + bars die Messwerte.",
+        "Schalten Sie unter Visible traces Histogram, Mean und Fit je Gruppe ein. Details zeigt die Überlappung für denselben Parameter.",
+        "Passen Sie in Edit plot Farben und Legende an. Wählen Sie Export PNG direkt am Diagramm."
+      ],
+      "note": "Die Überlappung misst die gemeinsame Fläche unter zwei Dichtekurven. Sie ist keine Wahrscheinlichkeit für die Gleichheit der Gruppen."
+    }
+  },
+  {
+    "page": 16,
+    "tool": "Gaussian fit",
+    "images": [
+      "dual"
+    ],
+    "zh-Hant": {
+      "title": "比較不同參數與工作表",
+      "lead": "同一檔案可比較 Wicking 與 Wicking_Q。也可固定參數，比較校正前後。",
+      "steps": [
+        "在 Primary 選 Clean_Data、All lots 和 Wicking。Comparison 1 選 Use primary、All lots 和 Wicking_Q。關閉第三組。",
+        "在兩列分別設定 Bin width、Start 和 End。先用 Auto，查看建議範圍，再依測量精度調整。",
+        "比較校正效果時，第二列改選 Clean_Data_Cor，參數改回 Wicking。若沒有校正表，先按第 8 頁建立。"
+      ],
+      "note": "不同參數疊圖時要看各自的 X 軸。峰頂對齊只代表畫面位置相近。若要判斷數值偏移，請統一單位與刻度。"
+    },
+    "en": {
+      "title": "Comparing parameters or worksheets",
+      "lead": "Compare Wicking with Wicking_Q in the same file, or keep the parameter fixed to assess a correction.",
+      "steps": [
+        "For Primary choose Clean_Data, All lots and Wicking. For Comparison 1 select Use primary, All lots and Wicking_Q. Turn off the third series.",
+        "Set Bin width, Start and End separately in each row. Begin with Auto, review the suggested ranges and adjust to the instrument resolution.",
+        "For a correction check, switch the second sheet to Clean_Data_Cor and use Wicking again. Create the corrected sheet on page 8 if needed."
+      ],
+      "note": "For different parameters, read each X-axis separately. Aligned peaks can represent different values. Match units and scales before interpreting a shift."
+    },
+    "de": {
+      "title": "Parameter oder Arbeitsblätter vergleichen",
+      "lead": "Vergleichen Sie Wicking mit Wicking_Q in einer Datei oder prüfen Sie die Korrektur bei konstantem Parameter.",
+      "steps": [
+        "Wählen Sie für Primary die Werte Clean_Data, All lots und Wicking. Für Comparison 1 wählen Sie Use primary, All lots und Wicking_Q. Deaktivieren Sie die dritte Reihe.",
+        "Legen Sie Bin width, Start und End je Zeile fest. Beginnen Sie mit Auto und passen Sie die Klassenbreite an die Messauflösung an.",
+        "Zur Prüfung der Korrektur wählen Sie im zweiten Blatt Clean_Data_Cor und erneut Wicking. Erstellen Sie das Blatt bei Bedarf nach Seite 8."
+      ],
+      "note": "Lesen Sie bei unterschiedlichen Parametern beide X-Achsen getrennt. Deckungsgleiche Gipfel können verschiedene Werte haben. Gleichen Sie zuerst Einheiten und Skalen ab."
+    }
+  },
+  {
+    "page": 17,
+    "tool": "Gaussian fit",
+    "images": [
+      "axes",
+      "side"
+    ],
+    "zh-Hant": {
+      "title": "重新擬合或只改圖軸",
+      "lead": "先決定要換資料、調整擬合範圍，還是放大圖面。",
+      "steps": [
+        "在 Plots 展開 Production time range，設定起訖日，按 Apply time range 才重新擬合。用 Use all dates 取消此處的時間限制。",
+        "若要排除某段數值，回 Settings 改 Start 和 End，重新執行，再核對 Points used 與 Points excluded。",
+        "若只想放大，使用 Side-by-side axes 的 Start 和 End。勾 Use same X-axis range 或 Use same Y-axis range 可同步刻度，取消後可各自設定 X 軸。"
+      ],
+      "note": "更改圖軸後 N、μ、σ 應維持不變。如需改變納入分析的批次，回 Dataset & filters 重設。"
+    },
+    "en": {
+      "title": "Refitting or changing the view",
+      "lead": "Decide whether you want a new population, a different fitting interval or simply a closer view.",
+      "steps": [
+        "In Plots expand Production time range. Set both dates and click Apply time range to refit. Use all dates clears this local limit.",
+        "To restrict the readings included in the fit, change Start and End in Settings. Rerun and check Points used and Points excluded.",
+        "To zoom, change Start and End in Side-by-side axes. Enable Use same X-axis range or Use same Y-axis range for common scales. Unlink X to set each range separately."
+      ],
+      "note": "Changing the view should leave N, μ and σ unchanged. To change the eligible lots, return to Dataset & filters."
+    },
+    "de": {
+      "title": "Neu berechnen oder Ansicht ändern",
+      "lead": "Entscheiden Sie, ob Sie andere Daten, einen anderen Anpassungsbereich oder nur einen vergrößerten Ausschnitt benötigen.",
+      "steps": [
+        "Öffnen Sie in Plots den Abschnitt Production time range. Wählen Sie beide Daten und starten Sie die Neuberechnung mit Apply time range. Use all dates entfernt diese Zeitgrenze.",
+        "Für einen anderen Wertebereich ändern Sie Start und End unter Settings. Prüfen Sie nach dem Neustart Points used und Points excluded.",
+        "Zum Vergrößern dienen Start und End unter Side-by-side axes. Mit Use same X-axis range oder Use same Y-axis range gleichen Sie die Skalen an. Ohne X-Kopplung sind getrennte Grenzen möglich."
+      ],
+      "note": "Bei einer reinen Änderung der Ansicht bleiben N, μ und σ gleich. Ändern Sie die Chargenauswahl unter Dataset & filters."
+    }
+  },
+  {
+    "page": 18,
+    "tool": "Gaussian fit",
+    "images": [
+      "zones"
+    ],
+    "zh-Hant": {
+      "title": "六區高斯分布",
+      "lead": "用六張小圖確認哪一區的峰位或形狀不同。",
+      "steps": [
+        "在 Settings 勾 Individual Zone distributions (3 × 2) 並重新執行。",
+        "在 Plots 展開六區圖。先選資料組，再用 Shared X-axis range 同步六圖。",
+        "勾 Same Y-axis range 比較高度。樣本數不同時，勾 Normalize each Zone (%)。"
+      ],
+      "note": "多峰模型可在各區切換 C1–C3。比較前先核對各區的成分中心。"
+    },
+    "en": {
+      "title": "Six zone distributions",
+      "lead": "Use the six panels to locate differences in peak position or shape.",
+      "steps": [
+        "Select Individual Zone distributions (3 × 2) in Settings and rerun.",
+        "Expand the zone plots in Plots. Choose the dataset and adjust Shared X-axis range for all six.",
+        "Enable Same Y-axis range to compare heights. Use Normalize each Zone (%) for different sample sizes."
+      ],
+      "note": "For mixtures, toggle C1–C3 per zone. Check the component means before comparing them."
+    },
+    "de": {
+      "title": "Sechs Zonenverteilungen",
+      "lead": "Prüfen Sie Lage und Form der Gipfel je Zone.",
+      "steps": [
+        "Aktivieren Sie in Settings die Option Individual Zone distributions (3 × 2) und starten Sie die Analyse erneut.",
+        "Öffnen Sie in Plots die Zonenansicht. Wählen Sie die Datenreihe und setzen Sie Shared X-axis range für alle sechs Diagramme.",
+        "Nutzen Sie Same Y-axis range für gleiche Skalen und Normalize each Zone (%) bei unterschiedlichem Stichprobenumfang."
+      ],
+      "note": "Schalten Sie bei Mischungen C1–C3 je Zone um. Prüfen Sie vor dem Vergleich die Mittelwerte der Komponenten."
+    }
+  },
+  {
+    "page": 19,
+    "tool": "Gaussian fit",
+    "images": [
+      "batch",
+      "sigma"
+    ],
+    "zh-Hant": {
+      "title": "查各批成分占比與標準差區間",
+      "lead": "成分占比來自模型估計。標準差區間則直接計算實際測值筆數。",
+      "steps": [
+        "以三成分模型跑完 Ref_A，在 Tables 展開 Lot component proportions。每列是一批，MRs 是母卷數，Values 是使用的測值數。",
+        "查看 C1–C3、Primary component 和 Production date。占比最高的成分代表該批的主要成分。",
+        "展開 Exact counts by sigma range，查看平均值兩側的分段筆數和 ±1σ、±2σ 的累積筆數。"
+      ],
+      "note": "±2σ 已包含 ±1σ，兩者不能相加。多峰分布不一定有約 68% 的數據落在 ±1σ。"
+    },
+    "en": {
+      "title": "Component shares and sigma counts",
+      "lead": "Component shares are estimates. Sigma counts come directly from observed values.",
+      "steps": [
+        "Run the three-component Ref_A model. In Tables expand Lot component proportions. Each row represents one lot. MRs counts rolls and Values counts readings.",
+        "Read C1–C3, Primary component and Production date. The largest estimated share identifies the primary component.",
+        "Expand Exact counts by sigma range. Check the counts on each side of the mean and the totals within ±1σ and ±2σ."
+      ],
+      "note": "The ±2σ total includes ±1σ. Do not add them. A mixture need not have about 68% of its readings within one standard deviation."
+    },
+    "de": {
+      "title": "Komponentenanteile und Sigma-Bereiche",
+      "lead": "Das Modell schätzt die Anteile. Die Häufigkeiten in den Sigma-Bereichen stammen aus den Messwerten.",
+      "steps": [
+        "Berechnen Sie Ref_A mit drei Komponenten. Öffnen Sie in Tables die Lot component proportions. Jede Zeile steht für eine Charge. MRs zählt Rollen, Values die Messwerte.",
+        "Prüfen Sie C1–C3, Primary component und Production date. Der größte geschätzte Anteil bestimmt die Hauptkomponente.",
+        "Öffnen Sie Exact counts by sigma range. Lesen Sie die Häufigkeiten beidseits des Mittelwerts und die Summen innerhalb ±1σ und ±2σ ab."
+      ],
+      "note": "±2σ enthält bereits ±1σ. Addieren Sie beide Summen nicht. Bei einer Mischung kann der Anteil innerhalb ±1σ deutlich von 68 % abweichen."
+    }
+  },
+  {
+    "page": 20,
+    "tool": "Gaussian fit",
+    "images": [
+      "extreme"
+    ],
+    "zh-Hant": {
+      "title": "由極端值回查 Excel 儲存格",
+      "lead": "若想查出哪一卷造成分布尾部的測值，請查極端值清單，保留原始資料以供比對。",
+      "steps": [
+        "用 Demo_ZM9.xlsx 選 Wicking、All lots、六區和 Standard Gaussian。Extreme boundary 設 2，Extreme side 選 Both。",
+        "執行後在 Tables 查看 Extreme Cases。若只關心偏高或偏低，改選 High 或 Low。",
+        "按 Export Extreme Cases 保存 Excel。依 Source sheet 和 Source cell 找回資料，再核對 Lot、N / MR、Zone 與 Z-score。"
+      ],
+      "note": "本例低側 30 筆、高側 45 筆。Clean_Data 的 G4 是批號 2500001、MR 3、Zone 2，值為 89.19。標記只提示要查證。"
+    },
+    "en": {
+      "title": "Tracing extremes to Excel cells",
+      "lead": "Use the tail list to identify readings for review. Keep the original data for comparison.",
+      "steps": [
+        "In Demo_ZM9.xlsx choose Wicking, All lots, six zones and Standard Gaussian. Set Extreme boundary to 2 and Extreme side to Both.",
+        "Run the fit. Under Tables open Extreme Cases. To isolate one tail select High or Low.",
+        "Click Export Extreme Cases for an Excel file. Locate the Source sheet and Source cell, then check Lot, N / MR, Zone and Z-score."
+      ],
+      "note": "There are 30 low and 45 high readings. Cell G4 in Clean_Data is 89.19 for lot 2500001, MR 3, Zone 2. A flag calls for investigation."
+    },
+    "de": {
+      "title": "Extremwerte in Excel zurückverfolgen",
+      "lead": "Prüfen Sie anhand der Randwerte, von welcher Rolle eine auffällige Messung stammt. Bewahren Sie die Rohdaten auf.",
+      "steps": [
+        "Wählen Sie in Demo_ZM9.xlsx Wicking, All lots, alle sechs Zonen und Standard Gaussian. Setzen Sie Extreme boundary auf 2 und Extreme side auf Both.",
+        "Öffnen Sie nach der Berechnung unter Tables die Extreme Cases. Für eine Seite wählen Sie High oder Low.",
+        "Wählen Sie Export Extreme Cases. Suchen Sie in Excel Source sheet und Source cell und prüfen Sie Lot, N / MR, Zone und Z-score."
+      ],
+      "note": "Es gibt 30 niedrige und 45 hohe Werte. Zelle G4 in Clean_Data enthält 89,19 für Charge 2500001, MR 3, Zone 2. Eine Markierung ist ein Prüfhinweis."
+    }
+  },
+  {
+    "page": 21,
+    "tool": "Gaussian fit",
+    "images": [
+      "select"
+    ],
+    "zh-Hant": {
+      "title": "從曲線範圍反查批次",
+      "lead": "先找出哪些批次在指定範圍出現，再決定要送往哪個分析。",
+      "steps": [
+        "用全部批次擬合 Ref_A。在 Plots 選 Distribution，按 Select range，在 From 和 To 輸入 5 與 9，按 Apply range。",
+        "在 Tables 比對 Total N、Selected N 和百分比。按 Show readings 核對 MR 與 Zone，取消不想保留的批次。",
+        "輸入群組名稱按 Save group。也可直接用 Compare with remaining、Screen parameters 或 Correlation。"
+      ],
+      "note": "本例有 8 批符合。後續分析使用所勾批次的全部合格測值，包含落在 5–9 以外的數值。"
+    },
+    "en": {
+      "title": "Finding lots behind a peak",
+      "lead": "Identify the lots contributing to a range and send them to a follow-up analysis.",
+      "steps": [
+        "Fit Ref_A for all lots. In Plots choose the Distribution, click Select range, enter 5 and 9 in From and To, then click Apply range.",
+        "In Tables compare Total N, Selected N and the percentage. Click Show readings to check MR and zone. Uncheck lots you want to omit.",
+        "Name the group and click Save group. Alternatively choose Compare with remaining, Screen parameters or Correlation."
+      ],
+      "note": "Eight lots match. Follow-up analyses use all eligible readings of the checked lots, including values outside 5–9."
+    },
+    "de": {
+      "title": "Chargen hinter einem Gipfel finden",
+      "lead": "Ermitteln Sie, welche Chargen zu einem Wertebereich beitragen, und untersuchen Sie diese weiter.",
+      "steps": [
+        "Berechnen Sie Ref_A für alle Chargen. Wählen Sie unter Plots die Distribution und Select range. Geben Sie unter From und To die Werte 5 und 9 ein und klicken Sie auf Apply range.",
+        "Vergleichen Sie in Tables Total N, Selected N und den Anteil. Prüfen Sie mit Show readings die Rolle und Zone. Wählen Sie unerwünschte Chargen ab.",
+        "Vergeben Sie einen Namen und wählen Sie Save group. Alternativ nutzen Sie Compare with remaining, Screen parameters oder Correlation."
+      ],
+      "note": "Acht Chargen passen. Folgeanalysen verwenden alle zulässigen Messwerte der markierten Chargen, auch außerhalb von 5–9."
+    }
+  },
+  {
+    "page": 22,
+    "tool": "Gaussian fit",
+    "images": [
+      "track"
+    ],
+    "zh-Hant": {
+      "title": "固定模型追蹤成分比例",
+      "lead": "固定同一套成分定義，觀察批次間的組成變化。",
+      "steps": [
+        "完成兩峰或三峰擬合，在 Plots 選要追蹤的資料組，按 Component tracking。",
+        "先檢查各成分的 μ 與 σ。按 Lock reference distribution 固定參考，再比較同一參數的其他批次。",
+        "用 Machine 或 Lot labels 縮小清單，依製造日期讀取色條。按 Export CSV 下載，結束後按 Unlock reference。"
+      ],
+      "note": "星號代表推估日期。各批的百分比來自每筆測值的成分機率，不能直接當作不良率。"
+    },
+    "en": {
+      "title": "Tracking components over time",
+      "lead": "Keep component definitions fixed to see whether the mix changes from lot to lot.",
+      "steps": [
+        "Fit two or three components. Under Plots choose the distribution and click Component tracking.",
+        "Check μ and σ for each component. Click Lock reference distribution before comparing more lots for the same parameter.",
+        "Filter by Machine or Lot labels and read the bars in production order. Choose Export CSV, then Unlock reference when finished."
+      ],
+      "note": "An asterisk marks an inferred date. Percentages come from component probabilities for individual readings. They do not measure defect rates."
+    },
+    "de": {
+      "title": "Komponenten über die Zeit verfolgen",
+      "lead": "Mit festen Komponentendefinitionen erkennen Sie Verschiebungen der Anteile zwischen den Chargen.",
+      "steps": [
+        "Passen Sie zwei oder drei Komponenten an. Wählen Sie unter Plots die Verteilung und dann Component tracking.",
+        "Prüfen Sie μ und σ je Komponente. Wählen Sie Lock reference distribution, bevor Sie weitere Chargen desselben Parameters vergleichen.",
+        "Filtern Sie nach Machine oder Lot labels. Lesen Sie die Balken in zeitlicher Reihenfolge. Wählen Sie Export CSV und zum Schluss Unlock reference."
+      ],
+      "note": "Ein Stern markiert ein abgeleitetes Datum. Die Anteile beruhen auf Zuordnungswahrscheinlichkeiten der Messwerte. Sie geben keine Fehlerquote an."
+    }
+  },
+  {
+    "page": 23,
+    "tool": "Plot editor",
+    "images": [
+      "editor"
+    ],
+    "zh-Hant": {
+      "title": "調整圖軸、間距和線色",
+      "lead": "用同一套刻度與配色製作可並排閱讀的圖。",
+      "steps": [
+        "按圖旁的 Edit plot。在 Axes & labels 輸入標題、軸名稱與上下限。範例可用 X 0–30，間距 5，Y 0–600，間距 100。",
+        "在 X interval 和 Y interval 填入正數。勾 Integer ticks 使用整數刻度。要恢復自動設定就清空該欄。",
+        "到 Traces & colors 選顯示的線條與顏色。核對預覽後按 Apply，再按 Export PNG。Cancel 放棄本次修改。"
+      ],
+      "note": "先檢查最高峰與軸標籤有沒有被裁切。編輯只作用於這張結果圖，不會重新擬合。"
+    },
+    "en": {
+      "title": "Editing axes, intervals and colours",
+      "lead": "Use matching scales and colours for figures you plan to compare.",
+      "steps": [
+        "Click Edit plot beside a chart. Under Axes & labels edit the title, labels and limits. Try X from 0 to 30 by 5 and Y from 0 to 600 by 100.",
+        "Enter positive values for X interval and Y interval. Enable Integer ticks for whole numbers. Clear a field to restore automatic scaling.",
+        "In Traces & colors select lines and colours. Check the preview and click Apply, then Export PNG. Cancel discards the edits."
+      ],
+      "note": "Check the highest peak and labels for clipping. Edits affect this result only and leave the fit unchanged."
+    },
+    "de": {
+      "title": "Achsen, Abstände und Farben bearbeiten",
+      "lead": "Mit einheitlichen Skalen und Farben lassen sich Abbildungen leichter vergleichen.",
+      "steps": [
+        "Klicken Sie am Diagramm auf Edit plot. Ändern Sie in Axes & labels Titel, Beschriftungen und Grenzen. Testen Sie X von 0 bis 30 in Fünferschritten und Y von 0 bis 600 in Hunderterschritten.",
+        "Tragen Sie positive Werte für X interval und Y interval ein. Integer ticks zeigt ganze Zahlen. Ein leeres Feld steht für Automatik.",
+        "Wählen Sie unter Traces & colors Linien und Farben. Prüfen Sie die Vorschau und wählen Sie Apply, dann Export PNG. Cancel verwirft Änderungen."
+      ],
+      "note": "Prüfen Sie, ob Gipfel und Beschriftungen vollständig sichtbar sind. Die Bearbeitung ändert nur die Darstellung dieses Ergebnisses."
+    }
+  },
+  {
+    "page": 24,
+    "tool": "Parameter screening",
+    "images": [
+      "screen"
+    ],
+    "zh-Hant": {
+      "title": "找出兩組差異最大的參數",
+      "lead": "每批只使用一個平均值，避免母卷數較多的批次主導比較。",
+      "steps": [
+        "在 Reference 選 Ref_A 低值組，Target 選高值組。兩組不能有重複批次。按 Screen parameters。",
+        "在 Tables 先看 Δ（目標減參考）、95% 信賴區間與 Cohen’s d，再看多重比較校正後的 BH q。綠列表示 q < 0.05。",
+        "點參數名稱查看兩組分布，用 Gaussian · all readings 查看全部測值，或按 Export CSV 留存統計結果。"
+      ],
+      "note": "因為分組依據是 Ref_A，這一列的差異是預期結果。可先研究 Wicking，再用另一批獨立資料驗證。"
+    },
+    "en": {
+      "title": "Screening for group differences",
+      "lead": "One mean per lot prevents lots with many rolls from dominating the comparison.",
+      "steps": [
+        "Choose the low Ref_A group as Reference and the high group as Target. The groups must be disjoint. Click Screen parameters.",
+        "In Tables read Δ (target minus reference), its 95% confidence interval and Cohen’s d. Then check BH q, adjusted for multiple tests. Green indicates q < 0.05.",
+        "Click a parameter to see the group plots. Use Gaussian · all readings for the underlying values or Export CSV for the statistics."
+      ],
+      "note": "Ref_A defined the groups, so a difference there is expected. Investigate Wicking and verify the finding on independent data."
+    },
+    "de": {
+      "title": "Parameter auf Gruppenunterschiede prüfen",
+      "lead": "Ein Mittelwert je Charge verhindert, dass Chargen mit vielen Rollen den Vergleich dominieren.",
+      "steps": [
+        "Wählen Sie als Reference die niedrige und als Target die hohe Ref_A-Gruppe. Die Gruppen dürfen sich nicht überschneiden. Wählen Sie Screen parameters.",
+        "Prüfen Sie in Tables zuerst Δ (Ziel minus Referenz), das 95-%-Konfidenzintervall und Cohen’s d. BH q korrigiert für Mehrfachtests. Grün bedeutet q < 0,05.",
+        "Klicken Sie für die Grafik auf den Parameter. Gaussian · all readings zeigt die Einzelwerte. Export CSV speichert die Statistik."
+      ],
+      "note": "Da Ref_A die Gruppen definiert, ist dort ein Unterschied zu erwarten. Untersuchen Sie Wicking und prüfen Sie das Ergebnis an unabhängigen Daten."
+    }
+  },
+  {
+    "page": 25,
+    "tool": "Process change",
+    "images": [
+      "change"
+    ],
+    "zh-Hant": {
+      "title": "找出製程可能改變的時間",
+      "lead": "依生產順序追蹤批次平均值或批內標準差，找出需要回查的日期。",
+      "steps": [
+        "選 Ref_A 和 All lots。在 Track 選 Lot mean，Baseline Lots 設 8，按 Detect change。",
+        "藍線是批次平均，綠線是加權移動平均 EWMA。查看標記批次及候選切點，選 First Lot after split 比較切點前後。",
+        "在 Tables 核對日期、累積和 CUSUM 與 Signal。切換 Within-Lot σ 可改查批內變異，Reset split 還原候選切點。"
+      ],
+      "note": "本例的候選切點是 2025 年 1 月 17 日，批號 2500161。請再對照機台、原料與製程紀錄，並確認基準批次有代表性。"
+    },
+    "en": {
+      "title": "Locating a possible process change",
+      "lead": "Track lot means or within-lot variation in production order to identify dates for investigation.",
+      "steps": [
+        "Choose Ref_A and All lots. Set Track to Lot mean and Baseline Lots to 8. Click Detect change.",
+        "Blue shows lot means and green the exponentially weighted moving average (EWMA). Inspect the flags and choose First Lot after split to compare the two periods.",
+        "Check dates, cumulative sums (CUSUM) and Signal in Tables. Use Within-Lot σ to examine spread and Reset split to restore the candidate."
+      ],
+      "note": "The suggested split is 17 January 2025, lot 2500161. Check machine, material and production records and confirm that the baseline lots are representative."
+    },
+    "de": {
+      "title": "Mögliche Prozessänderungen erkennen",
+      "lead": "Verfolgen Sie Mittelwert oder Streuung je Charge in Produktionsreihenfolge, um auffällige Zeitpunkte zu finden.",
+      "steps": [
+        "Wählen Sie Ref_A und All lots. Setzen Sie Track auf Lot mean und Baseline Lots auf 8. Klicken Sie auf Detect change.",
+        "Blau zeigt Chargenmittelwerte, Grün den exponentiell gewichteten gleitenden Mittelwert (EWMA). Prüfen Sie die Markierungen und wählen Sie First Lot after split für den Vergleich.",
+        "Prüfen Sie in Tables Datum, kumulative Summen (CUSUM) und Signal. Within-Lot σ zeigt die Streuung. Reset split stellt den Vorschlag wieder her."
+      ],
+      "note": "Der Vorschlag liegt am 17. Januar 2025 bei Charge 2500161. Prüfen Sie Maschinen-, Material- und Produktionsdaten sowie die Eignung der Referenzchargen."
+    }
+  },
+  {
+    "page": 26,
+    "tool": "Parameter trend",
+    "images": [
+      "trend"
+    ],
+    "zh-Hant": {
+      "title": "追蹤批次、母卷與各區趨勢",
+      "lead": "將長期位移和單一母卷的波動分開看。",
+      "steps": [
+        "選 Ref_A、All lots，Rolling MRs 設 5，按 Build Parameter Trend。檢查日期來源及替代日期筆數。",
+        "在 Time range 縮小期間。看 Lot Mean 相對於中心和 ±2 SD 的變化，再用 MR Mean and Rolling Trend 看 5 支母卷的移動平均。",
+        "到 Zone Values 只勾要比較的區域。用圖旁 Export PNG 保存圖，再到 Tables 核對對應資料。"
+      ],
+      "note": "示範圖中，批次平均值約從 7 升到 15，再升到 23。±2 SD 是參考範圍，產品規格需另行查核。"
+    },
+    "en": {
+      "title": "Trends by lot, roll and zone",
+      "lead": "Separate longer shifts from fluctuations on individual master rolls.",
+      "steps": [
+        "Choose Ref_A, All lots and 5 for Rolling MRs. Click Build Parameter Trend. Verify the date source and fallback date count.",
+        "Narrow Time range. Compare Lot Mean with the centre and ±2 SD. Then check the five-roll moving average in MR Mean and Rolling Trend.",
+        "Under Zone Values keep only the zones of interest. Save the plot with its Export PNG button and verify the readings under Tables."
+      ],
+      "note": "The lot means rise from about 7 to 15 and then 23. The ±2 SD lines describe the reference spread. Check product specifications separately."
+    },
+    "de": {
+      "title": "Trends nach Charge, Rolle und Zone",
+      "lead": "Unterscheiden Sie längerfristige Verschiebungen von Schwankungen einzelner Mutterrollen.",
+      "steps": [
+        "Wählen Sie Ref_A, All lots und 5 für Rolling MRs. Klicken Sie auf Build Parameter Trend. Prüfen Sie Datumsquelle und Zahl der Ersatzdaten.",
+        "Grenzen Sie Time range ein. Vergleichen Sie Lot Mean mit dem Zentrum und ±2 SD. Prüfen Sie dann in MR Mean and Rolling Trend den gleitenden Mittelwert über fünf Rollen.",
+        "Aktivieren Sie unter Zone Values nur relevante Zonen. Speichern Sie die Grafik mit Export PNG und prüfen Sie unter Tables die Messwerte."
+      ],
+      "note": "Die Mittelwerte steigen von etwa 7 auf 15 und dann auf 23. Die Linien bei ±2 SD zeigen die Streuung. Produktvorgaben prüfen Sie separat."
+    }
+  },
+  {
+    "page": 27,
+    "tool": "Period comparison",
+    "images": [
+      "period"
+    ],
+    "zh-Hant": {
+      "title": "比較不同期間或兩個批次",
+      "lead": "選兩到三個期間、單批對期間，或單批對單批，查看差異集中在哪一區。",
+      "steps": [
+        "選 Wicking，在 Comparison mode 選兩批比較。A 選 2500011，B 選 2500181。日期模式則逐組輸入起迄日期。",
+        "選 Mean +/- SD，按 Create Comparison。逐區比較兩根柱子的高度和誤差棒，最後查看 All 的整體差異。",
+        "若只想比較各區相對高低，可改選 Normalized Zone / All 重跑。用 Save Plot PNG 保存。"
+      ],
+      "note": "若某批在清單中消失，先檢查上方日期範圍和 Data scope。誤差棒顯示標準差，不能單憑是否重疊判定顯著性。"
+    },
+    "en": {
+      "title": "Comparing periods or lots",
+      "lead": "Compare two or three periods, one lot against a period, or two lots to locate zone differences.",
+      "steps": [
+        "Select Wicking and the two-lot mode under Comparison mode. Choose 2500011 for A and 2500181 for B. In a date mode enter each start and end date.",
+        "Choose Mean +/- SD and click Create Comparison. Compare bar heights and error bars within each zone, then check All.",
+        "For relative profiles rerun with Normalized Zone / All. Save the image with Save Plot PNG."
+      ],
+      "note": "If a lot is missing, check the date limit and Data scope. Error bars show standard deviations. Their overlap alone cannot establish significance."
+    },
+    "de": {
+      "title": "Zeiträume oder Chargen vergleichen",
+      "lead": "Vergleichen Sie zwei bis drei Zeiträume, eine Charge mit einem Zeitraum oder zwei einzelne Chargen.",
+      "steps": [
+        "Wählen Sie Wicking und unter Comparison mode den Vergleich zweier Chargen. Verwenden Sie 2500011 für A und 2500181 für B. Im Zeitmodus geben Sie jeweils Beginn und Ende ein.",
+        "Wählen Sie Mean +/- SD und Create Comparison. Vergleichen Sie Säulen und Fehlerbalken je Zone und danach den Gesamtwert All.",
+        "Für relative Profile starten Sie mit Normalized Zone / All erneut. Speichern Sie mit Save Plot PNG."
+      ],
+      "note": "Fehlt eine Charge, prüfen Sie Zeitraum und Data scope. Die Fehlerbalken zeigen Standardabweichungen. Aus ihrer Überlappung allein folgt keine Aussage zur Signifikanz."
+    }
+  },
+  {
+    "page": 28,
+    "tool": "Compare workbooks",
+    "images": [
+      "compare"
+    ],
+    "zh-Hant": {
+      "title": "並排比較或合併分析",
+      "lead": "這裡可以選兩到三份 Excel。先決定是否要讓其他分析工具一起使用這些資料。",
+      "steps": [
+        "用 Add workbooks 載入兩份 Demo 檔，勾 Enable comparison mode 和兩份檔名。核對共同參數數量。",
+        "只看單一參數時，在 Quick comparison 選 Ref_A，Exact Lot 留白，按 Build quick comparison，再查看 Plots、Tables 或 Export comparison CSV。",
+        "要讓其他工具使用共同欄位，按 Use in Analysis & Quality。完成後按 Return to single workbook。"
+      ],
+      "note": "合併分析採唯讀模式。若要寫入分類或匯入參數，先回到單一工作簿。永久新增資料列請用第 9 頁的方法。"
+    },
+    "en": {
+      "title": "Comparing or combining workbooks",
+      "lead": "Choose two or three files. Decide whether other analysis tools should also use the combined population.",
+      "steps": [
+        "Load both Demo files with Add workbooks. Check Enable comparison mode and both names. Verify the shared parameters.",
+        "For one parameter choose Ref_A under Quick comparison. Leave Exact Lot blank, click Build quick comparison and inspect Plots, Tables or Export comparison CSV.",
+        "To use the common columns across tools, click Use in Analysis & Quality. Finish with Return to single workbook."
+      ],
+      "note": "Combined analysis is read-only. Return to a single file before classifying lots or importing parameters. To append rows permanently see page 9."
+    },
+    "de": {
+      "title": "Arbeitsmappen vergleichen oder kombinieren",
+      "lead": "Wählen Sie zwei oder drei Dateien. Legen Sie fest, ob auch andere Werkzeuge die gemeinsamen Daten nutzen sollen.",
+      "steps": [
+        "Laden Sie beide Demo-Dateien mit Add workbooks. Markieren Sie Enable comparison mode und beide Dateien. Prüfen Sie die gemeinsamen Parameter.",
+        "Wählen Sie unter Quick comparison den Parameter Ref_A. Lassen Sie Exact Lot leer. Klicken Sie auf Build quick comparison und prüfen Sie Plots, Tables oder Export comparison CSV.",
+        "Für gemeinsame Spalten in mehreren Werkzeugen klicken Sie auf Use in Analysis & Quality. Kehren Sie mit Return to single workbook zurück."
+      ],
+      "note": "Die kombinierte Analyse ist schreibgeschützt. Wechseln Sie für Klassifizierung und Import zur Einzeldatei. Wie Sie Zeilen dauerhaft ergänzen, zeigt Seite 9."
+    }
+  },
+  {
+    "page": 29,
+    "tool": "Compare workbooks",
+    "images": [
+      "cross",
+      "xy"
+    ],
+    "zh-Hant": {
+      "title": "將不同工作簿帶入分析",
+      "lead": "需要兩個檔案各自的曲線時，先開啟共用分析，再為每一列指定單獨的來源。",
+      "steps": [
+        "在 Compare workbooks 勾選兩份 Demo 檔，按 Use in Analysis & Quality。",
+        "在 Gaussian fit 的 Workbook 欄，Primary 選 ZM9，Comparison 1 選 ZM17。都選 All lots，參數選 Wicking，按 Run Gaussian Fit。",
+        "在 Correlation 選 Pair plot / pair removal。X 選 Wicking，Y 選 Ref_A，分別指定 Primary dataset 和 Comparison dataset，執行後勾 Show both correlations in one plot。"
+      ],
+      "note": "若只看到 Worksheet，請確認是否已啟用合併分析。要合併樣本成單一母體，可在主來源選 Combined selected workbooks。"
+    },
+    "en": {
+      "title": "Using separate files in one analysis",
+      "lead": "For a curve per file enable combined analysis first, then specify a separate source for each series.",
+      "steps": [
+        "In Compare workbooks select both Demo files and click Use in Analysis & Quality.",
+        "In Gaussian fit use the Workbook column. Select ZM9 for Primary and ZM17 for Comparison 1. Set both to All lots and choose Wicking. Click Run Gaussian Fit.",
+        "In Correlation choose Pair plot / pair removal. Set X to Wicking and Y to Ref_A. Set Primary dataset and Comparison dataset separately. Run and check Show both correlations in one plot."
+      ],
+      "note": "If you only see Worksheet, verify that combined analysis is active. To pool the samples choose Combined selected workbooks as the primary source."
+    },
+    "de": {
+      "title": "Dateien in einer Analyse getrennt darstellen",
+      "lead": "Für eine Kurve je Datei aktivieren Sie zuerst die kombinierte Analyse und wählen dann die Quellen einzeln.",
+      "steps": [
+        "Wählen Sie unter Compare workbooks beide Demo-Dateien und klicken Sie auf Use in Analysis & Quality.",
+        "Wählen Sie in Gaussian fit unter Workbook für Primary ZM9 und für Comparison 1 ZM17. Wählen Sie jeweils All lots und Wicking. Klicken Sie auf Run Gaussian Fit.",
+        "Wählen Sie in Correlation die Option Pair plot / pair removal. Setzen Sie X auf Wicking und Y auf Ref_A. Legen Sie Primary dataset und Comparison dataset getrennt fest. Aktivieren Sie nach dem Lauf Show both correlations in one plot."
+      ],
+      "note": "Sehen Sie nur Worksheet, prüfen Sie den kombinierten Modus. Um Werte zusammenzufassen, wählen Sie als Hauptquelle Combined selected workbooks."
+    }
+  },
+  {
+    "page": 30,
+    "tool": "Gaussian fit",
+    "images": [
+      "crossplot"
+    ],
+    "zh-Hant": {
+      "title": "讀取兩份檔案的重疊圖",
+      "lead": "比較兩台機器的 Wicking。縱軸用密度，兩份資料可以直接比較形狀。",
+      "steps": [
+        "在 Plots 開啟 Show distribution overlay。先辨認藍色 ZM9 與橘色 ZM17。",
+        "只保留 Fit 和 Mean，觀察峰位和平均線，再顯示 Histogram 核對原始分布。",
+        "展開 Details 查看重疊率，記錄參數、期間和每組樣本數。"
+      ],
+      "note": "示範中橘色峰略偏右，但兩者仍大幅重疊。要查差異是否集中於某一區，可回到六區圖。"
+    },
+    "en": {
+      "title": "Reading a two-file overlay",
+      "lead": "Compare Wicking from two machines. Density scaling allows comparison of shape.",
+      "steps": [
+        "In Plots enable Show distribution overlay. Identify ZM9 in blue and ZM17 in orange.",
+        "Keep Fit and Mean to compare peaks and means. Restore Histogram to check the readings.",
+        "Expand Details for overlap. Record the parameter, period and sample count per group."
+      ],
+      "note": "The orange peak sits slightly to the right, with substantial overlap. Check the six zone plots for a local shift."
+    },
+    "de": {
+      "title": "Überlagerung zweier Dateien lesen",
+      "lead": "Vergleichen Sie Wicking auf zwei Maschinen anhand der Dichtekurven.",
+      "steps": [
+        "Aktivieren Sie in Plots die Option Show distribution overlay. ZM9 ist blau, ZM17 orange.",
+        "Vergleichen Sie zunächst Fit und Mean. Blenden Sie dann Histogram ein, um die Daten zu prüfen.",
+        "Öffnen Sie Details für die Überlappung. Notieren Sie Parameter, Zeitraum und Stichprobengrößen."
+      ],
+      "note": "Der orange Gipfel liegt etwas weiter rechts. Die Kurven überlappen sich stark. Prüfen Sie in der Zonenansicht, ob die Verschiebung lokal auftritt."
+    }
+  },
+  {
+    "page": 31,
+    "tool": "Zone profile",
+    "images": [
+      "profile"
+    ],
+    "zh-Hant": {
+      "title": "判斷六區差異",
+      "lead": "並排查看兩個參數的區域變化，並用同一支母卷的六區資料作配對檢定。",
+      "steps": [
+        "套用第 6 頁的 Outer bands，選 Filtered data、Ref_A 和 Wicking，按 Run Zone Profile。",
+        "先看 Complete paired MRs。每支母卷都要有六區數值，至少需要 3 支完整母卷。",
+        "看 Friedman p 和 Kendall’s W。若整體差異顯著，再到 Tables 查看經 Holm 校正的區域配對結果和平均差。"
+      ],
+      "note": "本例 Ref_A 有 256 支完整母卷，p < 0.0001，W 約 0.11。仍須核對差值是否達到製程關心的幅度。"
+    },
+    "en": {
+      "title": "Testing differences across six zones",
+      "lead": "Compare two profiles using the six paired readings on each master roll.",
+      "steps": [
+        "Apply Outer bands from page 6. Choose Filtered data, Ref_A and Wicking. Click Run Zone Profile.",
+        "Check Complete paired MRs first. The test needs at least three rolls with readings in all six zones.",
+        "Read Friedman p and Kendall’s W. If the overall test is significant, inspect Holm-adjusted pairs and mean differences under Tables."
+      ],
+      "note": "For Ref_A, 256 complete rolls give p < 0.0001 and W near 0.11. Check whether the differences matter for your process."
+    },
+    "de": {
+      "title": "Unterschiede zwischen sechs Zonen prüfen",
+      "lead": "Vergleichen Sie zwei Profile mit den sechs gepaarten Werten jeder Mutterrolle.",
+      "steps": [
+        "Aktivieren Sie Outer bands von Seite 6. Wählen Sie Filtered data, Ref_A und Wicking. Klicken Sie auf Run Zone Profile.",
+        "Prüfen Sie Complete paired MRs. Mindestens drei Rollen müssen Werte in allen sechs Zonen haben.",
+        "Lesen Sie Friedman p und Kendall’s W ab. Prüfen Sie bei signifikantem Gesamttest in Tables die nach Holm korrigierten Zonenpaare und Mittelwertdifferenzen."
+      ],
+      "note": "Bei Ref_A ergeben 256 vollständige Rollen p < 0,0001 und W etwa 0,11. Prüfen Sie auch die praktische Bedeutung der Differenz."
+    }
+  },
+  {
+    "page": 32,
+    "tool": "Correlation",
+    "images": [
+      "corr",
+      "pair"
+    ],
+    "zh-Hant": {
+      "title": "選對相關性分析的單位",
+      "lead": "同樣兩個參數，用測值、母卷或批次作為一個觀測點，得到的相關係數可能不同。",
+      "steps": [
+        "在 Structured correlation 選 X 為 Ref_A，Y 為 Wicking。指定範圍、分析方法與最少配對數，按 Run Correlation。",
+        "在 Tables 查看 Observation unit、N used 和 Pearson r。按該列 Plot 看散點圖，Method guide 可查方法。",
+        "若要檢視單筆配對，改選 Pair plot / pair removal，先用 Keep all pairs。需要排除時記下方法及排除筆數，再比較前後結果。"
+      ],
+      "note": "上圖為結構化結果，下圖為配對設定。Raw pooled 保留各對測值，同一支母卷可貢獻多個點。相關性無法單獨證明因果關係。"
+    },
+    "en": {
+      "title": "Choosing the unit of correlation",
+      "lead": "A reading, a roll and a lot represent different units of observation. The same variables can give different correlations.",
+      "steps": [
+        "Choose Structured correlation. Set X to Ref_A and Y to Wicking. Choose scope, method and minimum pairs. Click Run Correlation.",
+        "In Tables check Observation unit, N used and Pearson r. Click Plot on a row for its scatter plot. Consult Method guide for definitions.",
+        "To inspect individual pairs choose Pair plot / pair removal. Start with Keep all pairs. Document any exclusion rule and count before comparing results."
+      ],
+      "note": "The upper image shows structured results. The lower shows pair settings. Raw pooled allows several pairs per roll. Correlation alone cannot establish causation."
+    },
+    "de": {
+      "title": "Beobachtungseinheit der Korrelation wählen",
+      "lead": "Messwert, Rolle und Charge sind unterschiedliche Beobachtungseinheiten. Dadurch kann sich die Korrelation derselben Parameter ändern.",
+      "steps": [
+        "Wählen Sie Structured correlation mit X = Ref_A und Y = Wicking. Legen Sie Datenumfang, Methode und Mindestzahl der Paare fest. Wählen Sie Run Correlation.",
+        "Prüfen Sie unter Tables die Spalten Observation unit, N used und Pearson r. Plot öffnet das Streudiagramm der Zeile. Method guide erklärt die Verfahren.",
+        "Wählen Sie für Einzelpaare Pair plot / pair removal und zunächst Keep all pairs. Dokumentieren Sie bei Ausschlüssen Regel und Anzahl."
+      ],
+      "note": "Oben stehen die Ergebnisse, unten die Einstellungen für Einzelpaare. Raw pooled kann mehrere Paare je Rolle enthalten. Korrelation allein belegt keine Ursache."
+    }
+  },
+  {
+    "page": 33,
+    "tool": "Correlation",
+    "images": [
+      "bandset"
+    ],
+    "zh-Hant": {
+      "title": "跨批次平均相近的 X 或 Y 值",
+      "lead": "把相近測值放進同一區間，先求區間內的 X、Y 平均，再用每區間一個點做相關分析。",
+      "steps": [
+        "選 Cross-lot value-band correlation，X 選 Ref_A，Y 選 Wicking。Group similar values by 選 X，Band width 設 2，Minimum Lots per band 設 2。",
+        "要讓每批同等重要，選 Equal Lot Weight。程式先在區間內按批次平均，再平均各批。若要每支母卷等權，選 Equal MR Weight，識別單位是 Lot 加 MR。",
+        "要讓每一對 MR × Zone 測值等權，選 Raw Pooled Weight。按 Run Correlation。若關心相近的 Y 值，可改用 Y 分組。"
+      ],
+      "note": "區間包含下限，不含上限。至少 3 個區間須符合最低批次數。若不足，先檢查範圍，再考慮調整組距。"
+    },
+    "en": {
+      "title": "Averaging similar X or Y values across lots",
+      "lead": "Group similar readings into bands. Each band contributes one point at its average X and Y.",
+      "steps": [
+        "Select Cross-lot value-band correlation. Set X to Ref_A and Y to Wicking. Group by X with Band width 2 and Minimum Lots per band 2.",
+        "Equal Lot Weight first averages pairs within each lot and band, then averages the lots. Equal MR Weight gives one vote to each distinct lot and roll combination within the band.",
+        "For equal weight per MR × Zone pair, choose Raw Pooled Weight. Click Run Correlation. To group by similar Y readings, switch the grouping axis to Y."
+      ],
+      "note": "Bands include the lower edge and exclude the upper edge. At least three bands must meet the lot minimum. Check the scope before adjusting the width."
+    },
+    "de": {
+      "title": "Ähnliche X- oder Y-Werte über Chargen mitteln",
+      "lead": "Fassen Sie nahe Messwerte in Intervallen zusammen. Je Intervall geht ein Punkt mit mittlerem X und Y in die Analyse ein.",
+      "steps": [
+        "Wählen Sie Cross-lot value-band correlation. Setzen Sie X auf Ref_A und Y auf Wicking. Gruppieren Sie nach X mit Band width 2 und Minimum Lots per band 2.",
+        "Equal Lot Weight mittelt je Intervall zuerst innerhalb der Charge, dann über Chargen. Equal MR Weight gewichtet jede Kombination aus Charge und Mutterrolle gleich.",
+        "Mit Raw Pooled Weight zählt jedes MR-Zonen-Paar gleich. Klicken Sie auf Run Correlation. Für ähnliche Y-Werte wechseln Sie die Gruppierung auf Y."
+      ],
+      "note": "Die Untergrenze gehört zum Intervall, die Obergrenze nicht. Mindestens drei Intervalle müssen die Mindestzahl an Chargen erreichen. Prüfen Sie vor einer Anpassung der Breite den Datenumfang."
+    }
+  },
+  {
+    "page": 34,
+    "tool": "Correlation",
+    "images": [
+      "band"
+    ],
+    "zh-Hant": {
+      "title": "解讀誤差棒和相關係數",
+      "lead": "分組後的 r 描述各區間平均值的關係。請同時檢查原始散點和區間內的離散程度。",
+      "steps": [
+        "套用 Outer bands 和上一頁設定，選 Equal Lot Weight。上方應有 1,536 對原始測值、10 個合格區間。",
+        "橫向與縱向誤差棒各代表 X、Y 的 ±1 個樣本標準差。此例是區間內各批平均值的離散程度。",
+        "切到 Tables 檢查各區間的 Lots N、Measurements N、Average X、Average Y 和 SD，並核對排除區間。"
+      ],
+      "note": "示範的 r 約 0.991，回歸實際使用 10 個等權點。即使各區間測值數差很多，回歸也不會自動加重較大的區間。"
+    },
+    "en": {
+      "title": "Reading error bars and correlation",
+      "lead": "After grouping, r describes the relationship between band averages. Inspect the raw scatter and within-band variation too.",
+      "steps": [
+        "Use Outer bands and the previous settings with Equal Lot Weight. Expect 1,536 raw pairs and ten eligible bands.",
+        "Horizontal and vertical bars show ±1 sample standard deviation in X and Y. Here they describe the variation among lot means in each band.",
+        "In Tables inspect Lots N, Measurements N, Average X, Average Y and SD per band. Check excluded bands."
+      ],
+      "note": "The example gives r near 0.991. The regression uses ten equally weighted points, even when some bands contain far more readings than others."
+    },
+    "de": {
+      "title": "Fehlerbalken und Korrelation lesen",
+      "lead": "Nach der Gruppierung beschreibt r den Zusammenhang der Intervallmittelwerte. Prüfen Sie zusätzlich Rohdaten und Streuung.",
+      "steps": [
+        "Verwenden Sie Outer bands und die vorigen Einstellungen mit Equal Lot Weight. Erwarten Sie 1.536 Rohwertpaare und zehn geeignete Intervalle.",
+        "Die waagerechten und senkrechten Balken zeigen ±1 Stichprobenstandardabweichung für X und Y. Hier streuen die Chargenmittelwerte innerhalb jedes Intervalls.",
+        "Prüfen Sie unter Tables die Spalten Lots N, Measurements N, Average X, Average Y und SD sowie alle ausgeschlossenen Intervalle."
+      ],
+      "note": "Im Beispiel beträgt r etwa 0,991. Die Regression verwendet zehn gleich gewichtete Punkte, selbst wenn einzelne Intervalle wesentlich mehr Messungen enthalten."
+    }
+  },
+  {
+    "page": 35,
+    "tool": "New lot assessment",
+    "images": [
+      "assess"
+    ],
+    "zh-Hant": {
+      "title": "設定新批次的參考基準",
+      "lead": "先決定哪一批是評估對象，以及哪些資料代表正常表現。旁邊的比較批次和評估基準是兩個不同選項。",
+      "steps": [
+        "選 Ref_A 與批號 2500011。Compare Lot 可再選 2500181，方便並排檢視。",
+        "在 Reference method 選歷史值、篩選批次、指定參考批、所選批次等權或手動 μ 和 σ。若選等權，請勾選參考批次。",
+        "在 Historical matching 選 Zone only 或 MR + Zone。核對 Monitor 和 Out-of-range 門檻，再按 Run Lot Assessment。"
+      ],
+      "note": "以相同卷號及區域配對會縮小參考樣本。遇到 No history 時先檢查有效參考筆數，切勿直接判定合格。"
+    },
+    "en": {
+      "title": "Choosing a reference for a new lot",
+      "lead": "Decide which lot to assess and what defines normal performance. The second displayed lot and the statistical reference serve different purposes.",
+      "steps": [
+        "Select Ref_A and lot 2500011. Optionally select 2500181 in Compare Lot for a second view.",
+        "Under Reference method choose historical values, filtered lots, a reference lot, equally weighted selected lots or manual μ and σ. For equal weighting check the reference lots.",
+        "For Historical matching use Zone only or MR + Zone. Review Monitor and Out-of-range limits and click Run Lot Assessment."
+      ],
+      "note": "Matching both roll number and zone reduces the reference sample. For No history check the available reference count before drawing a conclusion."
+    },
+    "de": {
+      "title": "Referenz für eine neue Charge wählen",
+      "lead": "Legen Sie Prüfcharge und Referenz fest. Die zweite angezeigte Charge und die statistische Referenz haben unterschiedliche Aufgaben.",
+      "steps": [
+        "Wählen Sie Ref_A und Charge 2500011. Für eine zweite Ansicht wählen Sie unter Compare Lot zusätzlich 2500181.",
+        "Wählen Sie unter Reference method historische Werte, gefilterte Chargen, eine Referenzcharge, gleich gewichtete Chargen oder manuelle Werte für μ und σ. Markieren Sie bei Gleichgewichtung die Referenzchargen.",
+        "Wählen Sie unter Historical matching Zone only oder MR + Zone. Prüfen Sie Monitor und Out-of-range und klicken Sie auf Run Lot Assessment."
+      ],
+      "note": "Der Abgleich nach Rolle und Zone verkleinert die Referenzstichprobe. Prüfen Sie bei No history die verfügbare Datenmenge. Eine Freigabe lässt sich daraus nicht ableiten."
+    }
+  },
+  {
+    "page": 36,
+    "tool": "New lot assessment",
+    "images": [
+      "lot"
+    ],
+    "zh-Hant": {
+      "title": "讀取母卷熱圖與成對區域平均",
+      "lead": "左右兩圖可比較同一參數的兩個批次，或同一批次的兩個參數。",
+      "steps": [
+        "在 Plots 找到 MR x Parameter x Zone。選 Compare another Lot，或只留一個批次再選 Second parameter。",
+        "在 Zone display 選 Paired averages，每一列改顯示 1–2、3–4、5–6 的平均。左右 MR N 分別輸入需要的卷號。",
+        "用 Highlight values 的 From 和 To 找出指定區間。到 Tables 核對配對平均，按 Copy to Excel，再貼到 Excel 的 A1。"
+      ],
+      "note": "紅色偏高、綠色偏低，先看實際數值。若平均值掩蓋單區異常，切回 Individual Zones 1–6。用各圖旁的 Export PNG 保留批號。"
+    },
+    "en": {
+      "title": "Reading roll maps and zone averages",
+      "lead": "Compare two lots on one parameter or two parameters within one lot.",
+      "steps": [
+        "In Plots find MR x Parameter x Zone. Choose Compare another Lot, or keep one lot and choose Second parameter.",
+        "Under Zone display choose Paired averages for Zones 1–2, 3–4 and 5–6. Enter MR N filters independently on the left and right.",
+        "Use From and To under Highlight values. In Tables verify the paired means, click Copy to Excel and paste into cell A1."
+      ],
+      "note": "Red indicates higher and green lower readings. Check the numbers. If an average masks a local issue, restore Individual Zones 1–6. Use Export PNG on the relevant chart to keep its lot identifier."
+    },
+    "de": {
+      "title": "Rollenkarten und Zonenmittelwerte lesen",
+      "lead": "Vergleichen Sie zwei Chargen für einen Parameter oder zwei Parameter innerhalb einer Charge.",
+      "steps": [
+        "Öffnen Sie in Plots den Bereich MR x Parameter x Zone. Wählen Sie Compare another Lot oder bei nur einer Charge Second parameter.",
+        "Wählen Sie unter Zone display die Paired averages für 1–2, 3–4 und 5–6. Filtern Sie MR N links und rechts unabhängig.",
+        "Setzen Sie unter Highlight values die Grenzen From und To. Prüfen Sie in Tables die Mittelwerte und fügen Sie die Daten über Copy to Excel in Zelle A1 ein."
+      ],
+      "note": "Rot zeigt höhere, Grün niedrigere Werte. Prüfen Sie die Zahlen. Wechseln Sie bei lokalen Auffälligkeiten zurück zu Individual Zones 1–6. Export PNG speichert die Grafik mit Chargennummer."
+    }
+  },
+  {
+    "page": 37,
+    "tool": "New lot assessment",
+    "images": [
+      "custom"
+    ],
+    "zh-Hant": {
+      "title": "設定 ZM 版型與常用座標",
+      "lead": "將評估結果對應到實際分切位置，也可重複使用同一組標記。",
+      "steps": [
+        "執行批次評估後開啟 ZM Plan & Labels。在 Layout 選固定版型，或選 Custom，輸入 ZM9 和卷寬 23 mm。",
+        "在 Coordinates to mark 輸入 4/5-20,31/5，表示 M4 的 R5 到 R20，以及 M31 的 R5。也可用 Measurement M 與 Roll R 單點標記。",
+        "輸入預設名稱，按 Save Coordinates。日後在 Saved coordinates 選名稱再按 Load Coordinates。按 Show ZM Plan 看排版。"
+      ],
+      "note": "預設存在本機瀏覽器。換裝置前另行記下座標和版型。要刪除預設時先核對名稱，再按 Delete Saved Coordinates。"
+    },
+    "en": {
+      "title": "Setting up ZM layouts and coordinates",
+      "lead": "Map readings to slitting positions and reuse frequently marked locations.",
+      "steps": [
+        "After an assessment open ZM Plan & Labels. Choose a fixed Layout or select Custom and enter ZM9 with a roll width of 23 mm.",
+        "Enter 4/5-20,31/5 under Coordinates to mark. This marks R5 through R20 at M4 and R5 at M31. For one point use Measurement M and Roll R.",
+        "Name the preset and click Save Coordinates. To reuse it, select Saved coordinates and click Load Coordinates. Click Show ZM Plan."
+      ],
+      "note": "Presets live in this browser. Record the layout and coordinates before switching devices. Verify the name before using Delete Saved Coordinates."
+    },
+    "de": {
+      "title": "ZM-Layout und Koordinaten einrichten",
+      "lead": "Ordnen Sie Messungen den Schnittpositionen zu und speichern Sie häufig verwendete Markierungen.",
+      "steps": [
+        "Öffnen Sie nach der Bewertung ZM Plan & Labels. Wählen Sie ein festes Layout oder Custom mit ZM9 und 23 mm Rollenbreite.",
+        "Geben Sie unter Coordinates to mark den Wert 4/5-20,31/5 ein. Das markiert R5 bis R20 bei M4 sowie R5 bei M31. Für Einzelpunkte dienen Measurement M und Roll R.",
+        "Benennen Sie die Vorlage und wählen Sie Save Coordinates. Zum Wiederverwenden wählen Sie unter Saved coordinates den Namen und dann Load Coordinates. Öffnen Sie Show ZM Plan."
+      ],
+      "note": "Die Vorlagen liegen lokal im Browser. Notieren Sie vor einem Gerätewechsel Layout und Koordinaten. Prüfen Sie vor Delete Saved Coordinates den Namen."
+    }
+  },
+  {
+    "page": 38,
+    "tool": "ZM Plan & Labels",
+    "images": [
+      "layout"
+    ],
+    "zh-Hant": {
+      "title": "核對跨區卷與輸出整張排版",
+      "lead": "自訂版型把機台總寬平均分成六區。卷材只要跨越邊界，就同時保留所覆蓋的區域。",
+      "steps": [
+        "核對 Machine width、Zone width、Roll width 和 Total rolls。ZM9 的示範機寬為 1,200 mm，每區 200 mm。",
+        "檢查 Cross-Zone rolls。卷寬 23 mm 時，第 9 卷從 184 到 207 mm，跨過 200 mm，對應 Zone 1 和 2。",
+        "切換 Zones 1–2、3–4、5–6 或 All Zones，核對 MRs shown、批號和標記。按 Save Full ZM Plan PNG 匯出。"
+      ],
+      "note": "此例介面列出 53 卷，其中 9、18、27、35、44 跨區。跨區卷有多個對應區域，統計實體卷數時只算一次。"
+    },
+    "en": {
+      "title": "Checking rolls that cross zones",
+      "lead": "Custom layouts divide machine width into six equal zones. A roll keeps every zone it overlaps.",
+      "steps": [
+        "Check Machine width, Zone width, Roll width and Total rolls. For ZM9 the example uses 1,200 mm, or 200 mm per zone.",
+        "Read Cross-Zone rolls. At a width of 23 mm, roll 9 spans 184–207 mm. It crosses the 200 mm boundary and belongs to Zones 1 and 2.",
+        "Switch between Zones 1–2, 3–4, 5–6 or All Zones. Verify MRs shown, lot and markings. Use Save Full ZM Plan PNG."
+      ],
+      "note": "This layout lists 53 rolls. Rolls 9, 18, 27, 35 and 44 cross boundaries. Count each physical roll once, even when it has several zone assignments."
+    },
+    "de": {
+      "title": "Zonenübergreifende Rollen prüfen",
+      "lead": "Ein eigenes Layout teilt die Maschinenbreite in sechs gleiche Zonen. Eine Rolle bleibt allen überlappten Zonen zugeordnet.",
+      "steps": [
+        "Prüfen Sie Machine width, Zone width, Roll width und Total rolls. Im Beispiel hat ZM9 eine Breite von 1.200 mm, also 200 mm pro Zone.",
+        "Prüfen Sie Cross-Zone rolls. Bei 23 mm Rollenbreite reicht Rolle 9 von 184 bis 207 mm. Sie überschreitet die Grenze bei 200 mm und gehört zu Zone 1 und 2.",
+        "Wechseln Sie zwischen Zones 1–2, 3–4, 5–6 und All Zones. Prüfen Sie MRs shown, Charge und Markierungen. Wählen Sie Save Full ZM Plan PNG."
+      ],
+      "note": "Die Ansicht enthält 53 Rollen. Die Rollen 9, 18, 27, 35 und 44 überschreiten Grenzen. Zählen Sie jede physische Rolle nur einmal."
+    }
+  },
+  {
+    "page": 39,
+    "tool": "Lot release",
+    "images": [
+      "release"
+    ],
+    "zh-Hant": {
+      "title": "檢查批次放行摘要",
+      "lead": "用歷史或篩選資料逐項檢查參數，快速找到需要複核的項目。",
+      "steps": [
+        "Lot to release 選 2500011，Reference population 選 All historical rows。系統會從參考資料排除待評估的批次。",
+        "確認 Monitor limit 和 Not OK limit。範例用 2 SD 與 3 SD，按 Create Release Summary。",
+        "在 Plots 看狀態分布，到 Tables 查各參數及 No history 項目。按 Release Summary CSV 保存。"
+      ],
+      "note": "此例 1 項 OK、2 項 Monitor，整體為 MONITOR。實際放行須依已核准的規格和人工複核流程決定。"
+    },
+    "en": {
+      "title": "Reviewing a lot for release",
+      "lead": "Compare parameters with historical or filtered data to find items requiring review.",
+      "steps": [
+        "Set Lot to release to 2500011 and Reference population to All historical rows. The selected lot is excluded from that reference.",
+        "Check Monitor limit and Not OK limit. The example uses 2 SD and 3 SD. Click Create Release Summary.",
+        "Inspect the status distribution in Plots. Open Tables for individual parameters and No history cases. Save Release Summary CSV."
+      ],
+      "note": "One parameter is OK and two are Monitor, giving MONITOR overall. Follow your approved criteria and review process for the release decision."
+    },
+    "de": {
+      "title": "Chargenfreigabe prüfen",
+      "lead": "Vergleichen Sie die Parameter mit historischen oder gefilterten Daten, um Prüfbedarf zu erkennen.",
+      "steps": [
+        "Wählen Sie unter Lot to release die Charge 2500011 und unter Reference population die Option All historical rows. Die Prüfcharge bleibt aus der Referenz ausgeschlossen.",
+        "Prüfen Sie Monitor limit und Not OK limit. Im Beispiel gelten 2 SD und 3 SD. Klicken Sie auf Create Release Summary.",
+        "Prüfen Sie die Verteilung in Plots und die einzelnen Parameter sowie No history in Tables. Speichern Sie mit Release Summary CSV."
+      ],
+      "note": "Ein Parameter ist OK, zwei sind Monitor. Insgesamt erscheint MONITOR. Entscheiden Sie über die Freigabe anhand Ihrer genehmigten Kriterien und Prüfverfahren."
+    }
+  },
+  {
+    "page": 40,
+    "tool": "Save & export",
+    "images": [
+      "export"
+    ],
+    "zh-Hant": {
+      "title": "選擇匯出格式與保存設定",
+      "lead": "先分清楚要保存的是分析結果、量測明細，還是已修改的原始工作簿。",
+      "steps": [
+        "選參數和 Zones，核對 Export overview。Summary CSV 依篩選結果匯出批次摘要。Origin CSV 匯出所選參數及區域供其他軟體重畫。",
+        "用 Analysis XLSX 建立含篩選資料、摘要和可用分析結果的 Excel。要保留匯入後的 Auswertung，請回 Merge & import 使用 Save Workbook As…。",
+        "要圖檔，從各圖旁按 Export PNG。要數值，先切 Tables。Device settings 可設定是否記住操作選項。"
+      ],
+      "note": "16 批 × 16 支母卷 × 6 區，應為 256 列和 1,536 個區域測值。關閉頁面前請重新開啟下載檔確認內容。"
+    },
+    "en": {
+      "title": "Choosing an export format",
+      "lead": "Decide whether you need analysis results, individual readings or an edited source workbook.",
+      "steps": [
+        "Choose a parameter and Zones, then check Export overview. Summary CSV contains filtered lot summaries. Origin CSV exports selected parameter and zone readings for replotting.",
+        "Analysis XLSX creates a workbook with filtered data, summaries and available analysis outputs. To keep the imported Auswertung use Save Workbook As… in Merge & import.",
+        "Use Export PNG beside a chart for the image. For values open Tables. Device settings controls whether the browser remembers your preferences."
+      ],
+      "note": "With 16 lots, 16 rolls each and six zones, expect 256 rows and 1,536 zone readings. Reopen the download and verify its contents before closing the page."
+    },
+    "de": {
+      "title": "Exportformat und Einstellungen wählen",
+      "lead": "Entscheiden Sie, ob Sie Ergebnisse, Einzelmessungen oder die bearbeitete Quelldatei benötigen.",
+      "steps": [
+        "Wählen Sie Parameter und Zones. Prüfen Sie Export overview. Summary CSV liefert die gefilterte Chargenübersicht. Origin CSV liefert Messwerte der gewählten Parameter- und Zonenauswahl für neue Diagramme.",
+        "Analysis XLSX erstellt eine Mappe mit gefilterten Daten, Zusammenfassungen und verfügbaren Ergebnissen. Speichern Sie die ergänzte Auswertung über Save Workbook As… in Merge & import.",
+        "Export PNG am Diagramm liefert das Bild. Zahlen finden Sie in Tables. Unter Device settings legen Sie fest, ob der Browser Einstellungen speichert."
+      ],
+      "note": "16 Chargen mit je 16 Rollen und sechs Zonen ergeben 256 Zeilen und 1.536 Zonenwerte. Öffnen und prüfen Sie die Datei, bevor Sie die Seite schließen."
+    }
+  }
+]

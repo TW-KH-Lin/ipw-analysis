@@ -4,18 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="IPW Analysis · v184.4">
+    <meta name="apple-mobile-web-app-title" content="IPW Analysis · v184.5">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#102739">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
-    <title>IPW Analysis · v184.4</title>
+    <title>IPW Analysis · v184.5</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="../icons/ipw-180.png">
     <link rel="apple-touch-icon" href="../icons/ipw-180.png">
     <link rel="stylesheet" href="../iphone.css?v=27">
     <link rel="stylesheet" href="../workspace/workspace.css?v=2">
     <link rel="stylesheet" href="../workspace2/workspace2.css?v=53">
-    <link rel="stylesheet" href="studio.css?v=184.4">
+    <link rel="stylesheet" href="studio.css?v=184.5">
     <script defer src="../vendor/xlsx.full.min.js"></script>
     <script defer src="../vendor/exceljs.min.js"></script>
     <script type="module" src="./engine.js?v=184.4"></script>
@@ -23,13 +23,13 @@
     <script type="module" src="../foldable-ui.js?v=7"></script>
     <script src="../workspace2/report-import/vendor/pdf.min.js"></script>
     <script type="module" src="../workspace2/complaint-label-import.js?v=13"></script>
-    <script type="module" src="studio.js?v=184.4"></script>
+    <script type="module" src="studio.js?v=184.5"></script>
 </head>
   <body class="is-empty">
     <aside id="rail" aria-label="Workspace">
       <div class="brand">
         <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#50dfc9"/><path d="M7 21V13m6 11V8m6 13V11m6 8v-5" stroke="#103043" stroke-width="3" stroke-linecap="round"/></svg>
-        IPW Analysis <small>v184.4</small>
+        IPW Analysis <small>v184.5</small>
         <button id="close-menu" type="button" aria-label="Close menu"><i data-icon="close"></i></button>
       </div>
       <nav id="tools" aria-label="Tools"></nav>
@@ -43,6 +43,10 @@
       <button type="button" id="menu" aria-controls="rail" aria-expanded="true" aria-label="Toggle navigation"><i data-icon="menu"></i></button>
       <span id="category">Data</span><i data-icon="chevron"></i><strong id="crumb">Data overview</strong>
       <a id="classic" href="../workspace2/" target="_blank" rel="noopener" title="Open v182 in a new tab"><i data-icon="history"></i>v182</a>
+      <button id="open-guide" type="button" aria-haspopup="dialog" aria-label="User guide" title="User guide / 使用手冊 / Handbuch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.6 1.2-2 1.6-2 2.6M12 17h.01"/></svg>
+        <span>Guide</span>
+      </button>
       <label class="file-button"><i data-icon="plus"></i><span>Add workbooks</span>
         <input id="workbook-file" type="file" multiple accept=".xlsx,.xlsm,.xls,.xlsb">
       </label>
@@ -662,5 +666,35 @@
       <header class="equal-lot-dialog-header"><h2 id="equal-lot-title">Equal Lot reference</h2><form method="dialog"><button class="command" type="submit">Close</button></form></header>
       <div id="equal-lot-details"></div>
     </dialog>
+    <dialog id="user-guide" aria-labelledby="guide-title">
+      <div class="guide-head">
+        <button type="button" id="guide-index" aria-controls="guide-nav" aria-expanded="false">☰</button>
+        <strong id="guide-title">User guide</strong>
+        <select id="guide-lang" aria-label="Language">
+          <option value="zh-Hant">繁體中文</option>
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+        <button type="button" id="guide-close" autofocus aria-label="Close">×</button>
+      </div>
+      <div class="guide-body">
+        <nav id="guide-nav">
+          <input type="search" id="guide-search" placeholder="Search the guide" aria-label="Search the guide">
+          <div id="guide-list"></div>
+        </nav>
+        <article id="guide-article" tabindex="-1"></article>
+      </div>
+      <div class="guide-foot">
+        <a id="guide-pdf" href="./guide/IPW-v184.4-EN.pdf" download>PDF</a>
+        <a id="guide-practice" href="./guide/IPW-practice.zip" download>Practice files</a>
+        <button type="button" id="guide-prev">←</button>
+        <button type="button" id="guide-next">→</button>
+      </div>
+    </dialog>
+    <dialog id="guide-zoom" aria-label="Screenshot">
+      <button type="button" aria-label="Close">×</button>
+      <div><img alt=""></div>
+    </dialog>
+    <script type="module" src="./guide/guide.js?v=1"></script>
   </body>
 </html>
